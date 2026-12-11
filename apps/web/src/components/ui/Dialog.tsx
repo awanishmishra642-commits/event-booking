@@ -40,6 +40,9 @@ export function Dialog({
     (first ?? panel.current)?.focus();
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
+    // Make the page behind the dialog unreachable by keyboard and screen readers.
+    const app = document.getElementById('root');
+    app?.setAttribute('inert', '');
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -62,6 +65,7 @@ export function Dialog({
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = overflow;
+      app?.removeAttribute('inert');
       opener?.focus?.();
     };
   }, [initialFocus]);
@@ -70,7 +74,7 @@ export function Dialog({
     <div className="fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
         aria-hidden
-        className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={() => onCloseRef.current()}
       />
       <div

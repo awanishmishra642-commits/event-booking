@@ -48,6 +48,8 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run test:coverage
+      - name: Build the web app
+        run: npm run build -w apps/web
 
       - name: Upload coverage report
         if: always()

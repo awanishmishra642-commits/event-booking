@@ -18,12 +18,12 @@ function Availability({ seats }: { seats: number }) {
   if (seats === 0) return null; // the disabled "Sold out" button says it
   if (seats <= LOW_SEATS)
     return (
-      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-accent">
         <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-accent" />
         Only {seats} left
       </span>
     );
-  return <span className="text-sm text-muted">{seats} seats left</span>;
+  return <span className="whitespace-nowrap text-sm text-muted">{seats} seats left</span>;
 }
 
 /** An event as a ticket: date stub on the left, perforation, details on the right. */
@@ -43,7 +43,7 @@ export function EventCard({
       className={`group flex overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${soldOut ? 'opacity-75' : ''}`}
     >
       <div
-        className={`${style.bg} flex w-20 shrink-0 flex-col items-center justify-center text-white`}
+        className={`${style.bg} flex w-20 shrink-0 flex-col items-center justify-center text-on-category`}
       >
         <span className="text-xs font-bold tracking-widest opacity-90">
           {monthShort(event.startsAt)}

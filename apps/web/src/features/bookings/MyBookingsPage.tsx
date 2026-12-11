@@ -41,7 +41,7 @@ function BookingRow({
     >
       <div
         aria-hidden
-        className={`${CATEGORY_STYLES[booking.event.category].bg} flex size-16 shrink-0 flex-col items-center justify-center rounded-xl text-white`}
+        className={`${CATEGORY_STYLES[booking.event.category].bg} flex size-16 shrink-0 flex-col items-center justify-center rounded-xl text-on-category`}
       >
         <span className="text-[10px] font-bold tracking-widest">
           {monthShort(booking.event.startsAt)}

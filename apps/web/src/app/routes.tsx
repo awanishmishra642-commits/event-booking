@@ -1,5 +1,6 @@
+import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router';
-import { AdminEventsPage } from '../features/admin/AdminEventsPage';
+import { Spinner } from '../components/ui/Spinner';
 import { GuestOnly, RequireAdmin, RequireAuth } from '../features/auth/guards';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
@@ -7,6 +8,11 @@ import { MyBookingsPage } from '../features/bookings/MyBookingsPage';
 import { EventsPage } from '../features/events/EventsPage';
 import { Layout } from './Layout';
 import { NotFoundPage } from './NotFoundPage';
+
+// Admin screens are only for admins: load their code on demand to keep the main bundle small.
+const AdminEventsPage = lazy(() =>
+  import('../features/admin/AdminEventsPage').then((m) => ({ default: m.AdminEventsPage })),
+);
 
 /** The whole route tree. Used by the browser router and, in tests, by a memory router. */
 export const routes: RouteObject[] = [
@@ -28,7 +34,16 @@ export const routes: RouteObject[] = [
           { path: 'bookings', element: <MyBookingsPage /> },
           {
             element: <RequireAdmin />,
-            children: [{ path: 'admin', element: <AdminEventsPage /> }],
+            children: [
+              {
+                path: 'admin',
+                element: (
+                  <Suspense fallback={<Spinner className="size-6 text-accent" label="Loading…" />}>
+                    <AdminEventsPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
         ],
       },

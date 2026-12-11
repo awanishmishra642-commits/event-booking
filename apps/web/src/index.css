@@ -17,6 +17,9 @@
   --accent-ink: #ffffff;
   --success: #2f7d4f;
   --danger: #b42318;
+  --danger-ink: #ffffff;
+  /* Text on category-coloured surfaces (date stubs). */
+  --on-category: #ffffff;
   --concert: #d9452c;
   --conference: #4453c7;
   --sports: #2f7d4f;
@@ -36,6 +39,8 @@
   --accent-ink: #1d1a16;
   --success: #5fbf86;
   --danger: #ff8a7a;
+  --danger-ink: #1d1a16;
+  --on-category: #1d1a16;
   --concert: #ff7a5c;
   --conference: #8f9bff;
   --sports: #5fbf86;
@@ -55,6 +60,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-on-category: var(--on-category);
   --color-concert: var(--concert);
   --color-conference: var(--conference);
   --color-sports: var(--sports);
@@ -91,6 +98,15 @@
   h2,
   h3 {
     @apply font-display tracking-tight;
+  }
+  /* The ticket stepper has its own − / + buttons. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;

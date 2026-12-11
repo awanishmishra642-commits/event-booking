@@ -1,12 +1,18 @@
-import { Moon, Sun } from 'lucide-react';
+import { CalendarDays, Moon, ShieldCheck, Sun, Ticket } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../features/auth/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { AccountMenu } from './AccountMenu';
 
+/**
+ * One nav for every screen size: a bottom tab bar on phones, pills in the header from `sm` up.
+ */
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-ink text-bg' : 'text-muted hover:text-ink'}`;
+  `flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-semibold transition sm:flex-none sm:rounded-full sm:px-3.5 sm:py-1.5 sm:text-sm ${
+    isActive ? 'text-accent sm:bg-ink sm:text-bg' : 'text-muted hover:text-ink'
+  }`;
+const navIcon = 'size-5 sm:hidden';
 
 export function Layout() {
   const { user } = useAuth();
@@ -19,18 +25,25 @@ export function Layout() {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-10 border-b border-line/70 bg-bg/85 backdrop-blur">
+      {/* No backdrop blur on phones: it would trap the fixed bottom nav inside the header. */}
+      <header className="sticky top-0 z-10 border-b border-line/70 bg-bg sm:bg-bg/85 sm:backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Logo />
-          <nav aria-label="Main" className="ml-2 flex items-center gap-1 sm:ml-6">
+          <nav
+            aria-label="Main"
+            className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] sm:static sm:ml-6 sm:gap-1 sm:border-0 sm:bg-transparent sm:pb-0"
+          >
             <NavLink to="/" end className={navClass}>
+              <CalendarDays aria-hidden className={navIcon} />
               Events
             </NavLink>
             <NavLink to="/bookings" className={navClass}>
+              <Ticket aria-hidden className={navIcon} />
               My bookings
             </NavLink>
             {user?.role === 'ADMIN' && (
               <NavLink to="/admin" className={navClass}>
+                <ShieldCheck aria-hidden className={navIcon} />
                 Admin
               </NavLink>
             )}
@@ -52,7 +65,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 sm:py-10">
         <Outlet />
       </main>
     </div>
