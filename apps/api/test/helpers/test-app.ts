@@ -1,12 +1,15 @@
 import { createApp, type AppDependencies } from '../../src/app.js';
 import { AuthService } from '../../src/modules/auth/auth.service.js';
+import { BookingService } from '../../src/modules/bookings/booking.service.js';
 import { EventService } from '../../src/modules/events/event.service.js';
 import {
   FakePasswordHasher,
   FakeTokenService,
   InMemoryUserRepository,
 } from '../fakes/auth-fakes.js';
+import { InMemoryBookingRepository } from '../fakes/booking-fakes.js';
 import { InMemoryEventRepository } from '../fakes/event-fakes.js';
+import { InMemoryStore } from '../fakes/in-memory-store.js';
 import { FixedClock } from './fixed-clock.js';
 
 /** "Now" inside HTTP tests. Events must start after this. */
@@ -15,6 +18,7 @@ export const TEST_NOW = new Date('2030-01-01T12:00:00Z');
 /** Ready-made Authorization headers understood by FakeTokenService. */
 export const AS_ADMIN = { Authorization: 'Bearer token:admin-1:ADMIN' };
 export const AS_USER = { Authorization: 'Bearer token:user-1:USER' };
+export const AS_OTHER_USER = { Authorization: 'Bearer token:user-2:USER' };
 
 /**
  * Wires the real app with in-memory fakes, for fast HTTP-level tests.
@@ -24,18 +28,22 @@ export const AS_USER = { Authorization: 'Bearer token:user-1:USER' };
 export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   const clock = new FixedClock(TEST_NOW);
   const users = new InMemoryUserRepository();
-  const events = new InMemoryEventRepository();
+  const store = new InMemoryStore();
+  const events = new InMemoryEventRepository(store);
+  const bookings = new InMemoryBookingRepository(store);
   const tokens = new FakeTokenService();
   const authService = new AuthService(users, new FakePasswordHasher(), tokens);
   const eventService = new EventService(events, clock);
+  const bookingService = new BookingService(bookings, clock);
 
   const app = createApp({
     authService,
     eventService,
+    bookingService,
     tokenService: tokens,
     corsOrigins: ['http://localhost:5173'],
     authRateLimit: { windowMs: 60_000, limit: 1_000 },
     ...overrides,
   });
-  return { app, clock, users, events, tokens, authService, eventService };
+  return { app, clock, users, events, bookings, tokens, authService, eventService };
 }
