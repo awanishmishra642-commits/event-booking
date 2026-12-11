@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { AppError } from '../errors/app-error.js';
 
 /** Converts zod issues into `[{ field, message }]`, the shape the frontend maps onto form fields. */
@@ -19,6 +19,14 @@ export function parseOrThrow<T extends z.ZodType>(schema: T, data: unknown): z.o
     });
   }
   return parsed.data;
+}
+
+const uuid = z.uuid();
+
+/** A malformed id can't match any record, so it is a 404 rather than a database error. */
+export function parseIdOr404(raw: string | undefined, notFoundMessage: string): string {
+  if (!raw || !uuid.safeParse(raw).success) throw new AppError('NOT_FOUND', notFoundMessage);
+  return raw;
 }
 
 /**

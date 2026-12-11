@@ -1,19 +1,12 @@
 import { Router, type RequestHandler } from 'express';
-import { z } from 'zod';
-import { AppError } from '../../shared/errors/app-error.js';
-import { parseOrThrow, validateBody } from '../../shared/middleware/validate.js';
+import { parseIdOr404, parseOrThrow, validateBody } from '../../shared/middleware/validate.js';
+import { addSeatsSchema } from '../bookings/booking.schemas.js';
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import type { TokenService } from '../auth/auth.types.js';
 import { createEventSchema, searchEventsSchema, updateEventSchema } from './event.schemas.js';
 import type { EventService } from './event.service.js';
 
-const uuid = z.uuid();
-
-/** A malformed id can't match any event, so it is a 404, not a database error. */
-function eventId(raw: string): string {
-  if (!uuid.safeParse(raw).success) throw new AppError('NOT_FOUND', 'Event not found');
-  return raw;
-}
+const eventId = (raw: string | undefined) => parseIdOr404(raw, 'Event not found');
 
 /** /api/events. All routes need a logged-in user; writes need ADMIN. */
 export function eventsRouter(events: EventService, tokens: TokenService): Router {
@@ -39,6 +32,10 @@ export function eventsRouter(events: EventService, tokens: TokenService): Router
 
   router.put('/:id', adminOnly, validateBody(updateEventSchema), async (req, res) => {
     res.json(await events.update(eventId(req.params.id), req.body));
+  });
+
+  router.post('/:id/add-seats', adminOnly, validateBody(addSeatsSchema), async (req, res) => {
+    res.json(await events.addSeats(eventId(req.params.id), req.body));
   });
 
   router.delete('/:id', adminOnly, async (req, res) => {

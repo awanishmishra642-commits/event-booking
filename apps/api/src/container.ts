@@ -3,6 +3,8 @@ import type { Config } from './config/env.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { BcryptPasswordHasher } from './modules/auth/bcrypt-password-hasher.js';
 import { JwtTokenService } from './modules/auth/jwt-token-service.js';
+import { BookingService } from './modules/bookings/booking.service.js';
+import { PrismaBookingRepository } from './modules/bookings/prisma-booking.repository.js';
 import { EventService } from './modules/events/event.service.js';
 import { PrismaEventRepository } from './modules/events/prisma-event.repository.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
@@ -27,12 +29,14 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
   );
 
   const eventService = new EventService(new PrismaEventRepository(db), systemClock);
+  const bookingService = new BookingService(new PrismaBookingRepository(db), systemClock);
 
   return {
     db,
     deps: {
       authService,
       eventService,
+      bookingService,
       tokenService,
       corsOrigins: config.corsOrigins,
       authRateLimit: { windowMs: 15 * 60_000, limit: 20 },

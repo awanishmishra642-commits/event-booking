@@ -6,6 +6,8 @@ import { pinoHttp } from 'pino-http';
 import { authRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
 import type { TokenService } from './modules/auth/auth.types.js';
+import { bookingsRouter } from './modules/bookings/booking.routes.js';
+import type { BookingService } from './modules/bookings/booking.service.js';
 import { eventsRouter } from './modules/events/event.routes.js';
 import type { EventService } from './modules/events/event.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
@@ -18,6 +20,7 @@ import { requestId } from './shared/middleware/request-id.js';
 export interface AppDependencies {
   authService: AuthService;
   eventService: EventService;
+  bookingService: BookingService;
   tokenService: TokenService;
   corsOrigins: string[];
   /** Per-IP limit for login/register, to slow down password guessing. */
@@ -33,6 +36,7 @@ export interface AppDependencies {
 export function createApp({
   authService,
   eventService,
+  bookingService,
   tokenService,
   corsOrigins,
   authRateLimit,
@@ -61,6 +65,8 @@ export function createApp({
   // Only the credential endpoints are limited; /me is called on every page load.
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   app.use('/api/auth', authRouter(authService, tokenService));
+  // Booking routes span /api/events/:id/book and /api/bookings, so they mount at /api.
+  app.use('/api', bookingsRouter(bookingService, tokenService));
   app.use('/api/events', eventsRouter(eventService, tokenService));
 
   app.use(notFound);
