@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import type { User } from '../src/lib/types';
+import type { Page, TicketEvent, User } from '../src/lib/types';
 
 export const alice: User = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -32,3 +32,44 @@ export function apiError(status: number, code: string, message: string, details?
 export const noEvents = http.get('/api/events/search', () =>
   HttpResponse.json({ data: [], meta: { page: 1, pageSize: 12, total: 0, totalPages: 0 } }),
 );
+
+let seq = 0;
+/** A future event with sensible defaults; override what the test cares about. */
+export function anEvent(overrides: Partial<TicketEvent> = {}): TicketEvent {
+  seq += 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
+    code: `EVT-${seq}`,
+    name: `Event ${seq}`,
+    venue: 'Town Hall',
+    category: 'CONCERT',
+    startsAt: '2030-03-15T19:30:00.000Z',
+    price: 25,
+    seatsAvailable: 100,
+    createdAt: '2030-01-01T00:00:00.000Z',
+    updatedAt: '2030-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/**
+ * Serves GET /api/events/search with `events` and records every query it receives,
+ * so tests can assert on the filters the dashboard sent.
+ */
+export function eventSearch(events: TicketEvent[], meta: Partial<Page<TicketEvent>['meta']> = {}) {
+  const queries: URLSearchParams[] = [];
+  const handler = http.get('/api/events/search', ({ request }) => {
+    queries.push(new URL(request.url).searchParams);
+    return HttpResponse.json({
+      data: events,
+      meta: {
+        page: 1,
+        pageSize: 12,
+        total: events.length,
+        totalPages: events.length ? 1 : 0,
+        ...meta,
+      },
+    });
+  });
+  return { handler, queries, last: () => queries.at(-1) };
+}
