@@ -6,6 +6,8 @@ import { pinoHttp } from 'pino-http';
 import { authRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
 import type { TokenService } from './modules/auth/auth.types.js';
+import { eventsRouter } from './modules/events/event.routes.js';
+import type { EventService } from './modules/events/event.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { AppError } from './shared/errors/app-error.js';
 import { logger } from './shared/logger.js';
@@ -15,6 +17,7 @@ import { requestId } from './shared/middleware/request-id.js';
 /** Everything the HTTP layer needs. Built for real in container.ts, with fakes in tests. */
 export interface AppDependencies {
   authService: AuthService;
+  eventService: EventService;
   tokenService: TokenService;
   corsOrigins: string[];
   /** Per-IP limit for login/register, to slow down password guessing. */
@@ -29,6 +32,7 @@ export interface AppDependencies {
  */
 export function createApp({
   authService,
+  eventService,
   tokenService,
   corsOrigins,
   authRateLimit,
@@ -57,6 +61,7 @@ export function createApp({
   // Only the credential endpoints are limited; /me is called on every page load.
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   app.use('/api/auth', authRouter(authService, tokenService));
+  app.use('/api/events', eventsRouter(eventService, tokenService));
 
   app.use(notFound);
   app.use(errorHandler);

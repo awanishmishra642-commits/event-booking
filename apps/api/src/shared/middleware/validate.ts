@@ -10,19 +10,24 @@ export function toFieldErrors(error: z.ZodError): { field: string; message: stri
   }));
 }
 
+/** Parses `data` with `schema`, or throws 400 VALIDATION_ERROR with field errors. */
+export function parseOrThrow<T extends z.ZodType>(schema: T, data: unknown): z.output<T> {
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new AppError('VALIDATION_ERROR', 'Request validation failed', {
+      fields: toFieldErrors(parsed.error),
+    });
+  }
+  return parsed.data;
+}
+
 /**
  * Validates `req.body` against a zod schema and replaces it with the parsed result
  * (trimmed strings, unknown keys such as `role` stripped). Rejects with 400 VALIDATION_ERROR.
  */
 export function validateBody<T extends z.ZodType>(schema: T): RequestHandler {
   return (req, _res, next) => {
-    const parsed = schema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      throw new AppError('VALIDATION_ERROR', 'Request validation failed', {
-        fields: toFieldErrors(parsed.error),
-      });
-    }
-    req.body = parsed.data;
+    req.body = parseOrThrow(schema, req.body ?? {});
     next();
   };
 }

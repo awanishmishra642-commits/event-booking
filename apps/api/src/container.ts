@@ -3,6 +3,8 @@ import type { Config } from './config/env.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { BcryptPasswordHasher } from './modules/auth/bcrypt-password-hasher.js';
 import { JwtTokenService } from './modules/auth/jwt-token-service.js';
+import { EventService } from './modules/events/event.service.js';
+import { PrismaEventRepository } from './modules/events/prisma-event.repository.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { systemClock } from './shared/clock.js';
 import { createPrismaClient, type Database } from './shared/db/prisma.js';
@@ -24,10 +26,13 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
     tokenService,
   );
 
+  const eventService = new EventService(new PrismaEventRepository(db), systemClock);
+
   return {
     db,
     deps: {
       authService,
+      eventService,
       tokenService,
       corsOrigins: config.corsOrigins,
       authRateLimit: { windowMs: 15 * 60_000, limit: 20 },
