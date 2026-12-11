@@ -1,0 +1,28 @@
+import type { AppDependencies } from './app.js';
+import type { Config } from './config/env.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { BcryptPasswordHasher } from './modules/auth/bcrypt-password-hasher.js';
+import { JwtTokenService } from './modules/auth/jwt-token-service.js';
+import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
+import { systemClock } from './shared/clock.js';
+import { createPrismaClient, type Database } from './shared/db/prisma.js';
+
+/**
+ * Composition root: the only place that chooses concrete implementations.
+ * Everything else depends on interfaces, which is what lets tests swap in fakes.
+ */
+export function buildContainer(config: Config): { deps: AppDependencies; db: Database } {
+  const db = createPrismaClient(config.databaseUrl);
+  const tokenService = new JwtTokenService({
+    secret: config.jwtSecret,
+    expiresIn: config.jwtExpiresIn,
+    clock: systemClock,
+  });
+  const authService = new AuthService(
+    new PrismaUserRepository(db),
+    new BcryptPasswordHasher(config.bcryptRounds),
+    tokenService,
+  );
+
+  return { db, deps: { authService, tokenService, corsOrigins: config.corsOrigins } };
+}
