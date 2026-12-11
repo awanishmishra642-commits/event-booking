@@ -151,3 +151,31 @@ describe('GET /api/auth/me', () => {
     expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 });
+
+describe('auth rate limiting', () => {
+  const credentials = { email: 'alice@example.com', password: 'guess-1234' };
+
+  it('responds 429 RATE_LIMITED once an IP exceeds the auth limit', async () => {
+    const { app } = buildTestApp({ authRateLimit: { windowMs: 60_000, limit: 3 } });
+    for (let i = 0; i < 3; i++) {
+      await request(app).post('/api/auth/login').send(credentials);
+    }
+
+    const res = await request(app).post('/api/auth/login').send(credentials);
+
+    expect(res.status).toBe(429);
+    expect(res.body.error).toEqual({
+      code: 'RATE_LIMITED',
+      message: 'Too many attempts, please try again later',
+    });
+    expect(res.headers['retry-after']).toBeDefined();
+  });
+
+  it('does not rate limit the health check', async () => {
+    const { app } = buildTestApp({ authRateLimit: { windowMs: 60_000, limit: 1 } });
+
+    for (let i = 0; i < 3; i++) {
+      expect((await request(app).get('/health')).status).toBe(200);
+    }
+  });
+});
