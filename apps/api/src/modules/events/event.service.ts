@@ -2,6 +2,7 @@ import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { fromMinor, toMinor } from '../../shared/money.js';
 import type { EventPatch, EventRepository } from './event.repository.js';
+import type { AddSeatsInput } from '../bookings/booking.schemas.js';
 import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './event.schemas.js';
 import type { EventRecord, EventView } from './event.types.js';
 
@@ -57,6 +58,13 @@ export class EventService {
 
   async delete(id: string): Promise<void> {
     if (!(await this.events.softDelete(id, this.clock.now()))) throw notFound();
+  }
+
+  /** Admin restocking: atomically adds seats to a live event. */
+  async addSeats(id: string, { seats }: AddSeatsInput): Promise<EventView> {
+    const event = await this.events.addSeats(id, seats);
+    if (!event) throw notFound();
+    return toEventView(event);
   }
 
   /** Upcoming events only. Also serves GET /api/events (a search with no filters). */
