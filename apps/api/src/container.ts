@@ -24,5 +24,14 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
     tokenService,
   );
 
-  return { db, deps: { authService, tokenService, corsOrigins: config.corsOrigins } };
+  return {
+    db,
+    deps: {
+      authService,
+      tokenService,
+      corsOrigins: config.corsOrigins,
+      authRateLimit: { windowMs: 15 * 60_000, limit: 20 },
+      trustProxy: config.nodeEnv === 'production',
+    },
+  };
 }
