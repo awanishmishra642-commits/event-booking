@@ -1,10 +1,20 @@
 import { createApp, type AppDependencies } from '../../src/app.js';
 import { AuthService } from '../../src/modules/auth/auth.service.js';
+import { EventService } from '../../src/modules/events/event.service.js';
 import {
   FakePasswordHasher,
   FakeTokenService,
   InMemoryUserRepository,
 } from '../fakes/auth-fakes.js';
+import { InMemoryEventRepository } from '../fakes/event-fakes.js';
+import { FixedClock } from './fixed-clock.js';
+
+/** "Now" inside HTTP tests. Events must start after this. */
+export const TEST_NOW = new Date('2030-01-01T12:00:00Z');
+
+/** Ready-made Authorization headers understood by FakeTokenService. */
+export const AS_ADMIN = { Authorization: 'Bearer token:admin-1:ADMIN' };
+export const AS_USER = { Authorization: 'Bearer token:user-1:USER' };
 
 /**
  * Wires the real app with in-memory fakes, for fast HTTP-level tests.
@@ -12,16 +22,20 @@ import {
  * The auth rate limit is generous by default so it never interferes with unrelated tests.
  */
 export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
+  const clock = new FixedClock(TEST_NOW);
   const users = new InMemoryUserRepository();
+  const events = new InMemoryEventRepository();
   const tokens = new FakeTokenService();
   const authService = new AuthService(users, new FakePasswordHasher(), tokens);
+  const eventService = new EventService(events, clock);
 
   const app = createApp({
     authService,
+    eventService,
     tokenService: tokens,
     corsOrigins: ['http://localhost:5173'],
     authRateLimit: { windowMs: 60_000, limit: 1_000 },
     ...overrides,
   });
-  return { app, users, tokens, authService };
+  return { app, clock, users, events, tokens, authService, eventService };
 }
