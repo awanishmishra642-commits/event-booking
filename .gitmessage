@@ -1,0 +1,8 @@
+<type>(<scope>): <summary>
+
+# What changed and why. If AI helped, say how (and keep the trailer below).
+# Types: feat | fix | test | refactor | chore | docs | ci | build | perf
+# TDD: test(...) = RED, feat(...) = GREEN, refactor(...) = REFACTOR
+
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>

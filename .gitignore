@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+# Prisma client is generated from schema.prisma (npm run db:generate)
+**/src/generated/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+# assessment brief is not part of the repo
+*.pdf
