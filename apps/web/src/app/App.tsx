@@ -1,8 +1,17 @@
-/** Placeholder shell; screens arrive feature by feature, test-first. */
+import { QueryClient } from '@tanstack/react-query';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { AppProviders } from './AppProviders';
+import { routes } from './routes';
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: true } },
+});
+const router = createBrowserRouter(routes);
+
 export function App() {
   return (
-    <main className="mx-auto max-w-5xl p-8">
-      <h1 className="text-4xl font-bold">Stubly</h1>
-    </main>
+    <AppProviders queryClient={queryClient}>
+      <RouterProvider router={router} />
+    </AppProviders>
   );
 }
