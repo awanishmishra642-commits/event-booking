@@ -120,3 +120,34 @@ describe('Auth routes', () => {
     });
   });
 });
+
+describe('GET /api/auth/me', () => {
+  it('returns the current user profile for a valid token', async () => {
+    const ctx = buildTestApp();
+    const { body } = await request(ctx.app)
+      .post('/api/auth/register')
+      .send({ name: 'Alice', email: 'alice@example.com', password: 'Sup3r-secret' });
+
+    const res = await request(ctx.app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${body.token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ user: body.user });
+  });
+
+  it('responds 401 without a token', async () => {
+    const res = await request(buildTestApp().app).get('/api/auth/me');
+
+    expect(res.status).toBe(401);
+  });
+
+  it('responds 401 when the token belongs to a user that no longer exists', async () => {
+    const res = await request(buildTestApp().app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer token:deleted-user:USER');
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+});
