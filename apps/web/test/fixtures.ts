@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import type { Page, TicketEvent, User } from '../src/lib/types';
+import type { Booking, MyBooking, Page, TicketEvent, User } from '../src/lib/types';
 
 export const alice: User = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -72,4 +72,31 @@ export function eventSearch(events: TicketEvent[], meta: Partial<Page<TicketEven
     });
   });
   return { handler, queries, last: () => queries.at(-1) };
+}
+
+/** A booking as returned by POST /api/events/:id/book. */
+export function aBooking(overrides: Partial<Booking> = {}): Booking {
+  seq += 1;
+  return {
+    id: `b0000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
+    eventId: '00000000-0000-4000-8000-000000000001',
+    tickets: 1,
+    unitPrice: 25,
+    totalPrice: 25,
+    status: 'CONFIRMED',
+    bookedAt: '2030-01-02T10:00:00.000Z',
+    cancelledAt: null,
+    ...overrides,
+  };
+}
+
+/** A row of GET /api/bookings/me. */
+export function aMyBooking(event: TicketEvent, overrides: Partial<MyBooking> = {}): MyBooking {
+  const { id, code, name, venue, category, startsAt } = event;
+  return {
+    ...aBooking({ eventId: id }),
+    event: { id, code, name, venue, category, startsAt },
+    canCancel: true,
+    ...overrides,
+  };
 }
