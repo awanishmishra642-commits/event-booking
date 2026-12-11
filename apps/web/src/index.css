@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+
+/* Dark mode follows a `.dark` class on <html>, set from the user's choice or system preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic colour tokens. Components use these names, never raw hex values. */
+:root {
+  --bg: #f6f1e7; /* warm paper */
+  --surface: #fffdf8;
+  --surface-2: #efe8db;
+  --ink: #1d1a16;
+  --muted: #6b6358;
+  --line: #e2dacb;
+  --accent: #d9452c; /* ticket coral; 4.6:1 on white for text */
+  --accent-ink: #ffffff;
+  --success: #2f7d4f;
+  --danger: #b42318;
+  --concert: #d9452c;
+  --conference: #4453c7;
+  --sports: #2f7d4f;
+  --theatre: #8a3ea6;
+  --other: #6b6358;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #14110e;
+  --surface: #1e1a16;
+  --surface-2: #29241e;
+  --ink: #f3ede3;
+  --muted: #a69d8f;
+  --line: #3a332b;
+  --accent: #ff7a5c;
+  --accent-ink: #1d1a16;
+  --success: #5fbf86;
+  --danger: #ff8a7a;
+  --concert: #ff7a5c;
+  --conference: #8f9bff;
+  --sports: #5fbf86;
+  --theatre: #d08cf0;
+  --other: #a69d8f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-concert: var(--concert);
+  --color-conference: var(--conference);
+  --color-sports: var(--sports);
+  --color-theatre: var(--theatre);
+  --color-other: var(--other);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+}
+
+/* A ticket stub: semicircle notches cut out of both sides at the perforation line. */
+@utility ticket {
+  --notch: 10px;
+  --notch-at: 62%;
+  mask:
+    radial-gradient(
+        circle at 0 var(--notch-at),
+        #0000 var(--notch),
+        #000 calc(var(--notch) + 0.5px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% var(--notch-at),
+        #0000 var(--notch),
+        #000 calc(var(--notch) + 0.5px)
+      )
+      right / 51% 100% no-repeat;
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
