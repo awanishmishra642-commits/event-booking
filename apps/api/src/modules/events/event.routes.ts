@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors/app-error.js';
 import { parseOrThrow, validateBody } from '../../shared/middleware/validate.js';
@@ -21,14 +21,13 @@ export function eventsRouter(events: EventService, tokens: TokenService): Router
   const adminOnly = requireRole('ADMIN');
   router.use(requireAuth(tokens));
 
-  router.get('/', async (req, res) => {
+  // Listing is a search with no filters, so both paths share one handler.
+  // '/search' is registered before '/:id' so it is never mistaken for an id.
+  const list: RequestHandler = async (req, res) => {
     res.json(await events.search(parseOrThrow(searchEventsSchema, req.query)));
-  });
-
-  // Registered before /:id so "search" is never mistaken for an id.
-  router.get('/search', async (req, res) => {
-    res.json(await events.search(parseOrThrow(searchEventsSchema, req.query)));
-  });
+  };
+  router.get('/', list);
+  router.get('/search', list);
 
   router.get('/:id', async (req, res) => {
     res.json(await events.getById(eventId(req.params.id)));
