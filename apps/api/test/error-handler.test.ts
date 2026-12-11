@@ -15,7 +15,7 @@ function appThatRuns(handler: RequestHandler) {
 describe('errorHandler', () => {
   it('maps an AppError to its status, code, message and details', async () => {
     const app = appThatRuns(() => {
-      throw new AppError('INSUFFICIENT_SEATS', 409, 'Only 3 seats left', { available: 3 });
+      throw new AppError('INSUFFICIENT_SEATS', 'Only 3 seats left', { available: 3 });
     });
 
     const res = await request(app).get('/boom');
@@ -30,7 +30,7 @@ describe('errorHandler', () => {
 
   it('handles errors from async handlers (Express 5 promise rejection)', async () => {
     const app = appThatRuns(async () => {
-      throw new AppError('FORBIDDEN', 403, 'Admins only');
+      throw new AppError('FORBIDDEN', 'Admins only');
     });
 
     const res = await request(app).get('/boom');
@@ -57,7 +57,7 @@ describe('errorHandler', () => {
 
 describe('AppError', () => {
   it('is a real Error with a name, so stack traces and instanceof work', () => {
-    const err = new AppError('NOT_FOUND', 404, 'Event not found');
+    const err = new AppError('NOT_FOUND', 'Event not found');
 
     expect(err).toBeInstanceOf(Error);
     expect(err).toBeInstanceOf(AppError);

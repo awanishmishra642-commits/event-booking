@@ -1,0 +1,20 @@
+/**
+ * Every error code the API can return, with its HTTP status.
+ * Clients (including our React app) switch on `code`, never on `message`.
+ * See PROJECT_PLAN.md §3.5 for the catalogue.
+ */
+export const ERROR_STATUS = {
+  VALIDATION_ERROR: 400,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  EMAIL_TAKEN: 409,
+  EVENT_CODE_TAKEN: 409,
+  INSUFFICIENT_SEATS: 409,
+  EVENT_ALREADY_STARTED: 409,
+  BOOKING_ALREADY_CANCELLED: 409,
+  RATE_LIMITED: 429,
+  INTERNAL_ERROR: 500,
+} as const satisfies Record<string, number>;
+
+export type ErrorCode = keyof typeof ERROR_STATUS;
