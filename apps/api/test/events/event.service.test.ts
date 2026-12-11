@@ -201,3 +201,22 @@ describe('EventService', () => {
     });
   });
 });
+
+describe('EventService.addSeats', () => {
+  it('adds seats and returns the updated event', async () => {
+    const service = new EventService(new InMemoryEventRepository(), new FixedClock(NOW));
+    const event = await service.create(input({ seatsAvailable: 0 }));
+
+    await expect(service.addSeats(event.id, { seats: 50 })).resolves.toMatchObject({
+      seatsAvailable: 50,
+    });
+  });
+
+  it('responds NOT_FOUND for an unknown event', async () => {
+    const service = new EventService(new InMemoryEventRepository(), new FixedClock(NOW));
+
+    await expect(service.addSeats(MISSING_ID, { seats: 5 })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+});
