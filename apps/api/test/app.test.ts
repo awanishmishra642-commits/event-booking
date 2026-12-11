@@ -1,9 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
+import { buildTestApp } from './helpers/test-app.js';
 
 describe('HTTP app', () => {
-  const app = createApp();
+  const { app } = buildTestApp();
 
   describe('GET /health', () => {
     it('responds 200 with status ok', async () => {
