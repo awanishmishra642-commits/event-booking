@@ -21,7 +21,7 @@ export interface AppDependencies {
  * Builds the Express app without starting a server, so tests can drive it with Supertest.
  * Middleware order matters: request id first (so logs carry it), error handler last.
  */
-export function createApp({ authService, corsOrigins }: AppDependencies): Express {
+export function createApp({ authService, tokenService, corsOrigins }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -32,7 +32,7 @@ export function createApp({ authService, corsOrigins }: AppDependencies): Expres
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRouter);
-  app.use('/api/auth', authRouter(authService));
+  app.use('/api/auth', authRouter(authService, tokenService));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -64,6 +64,13 @@ export class AuthService {
     return this.issue(toPublicUser(user));
   }
 
+  /** Current profile for a verified token; 401 if the account no longer exists. */
+  async getProfile(userId: string): Promise<PublicUser> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new AppError('UNAUTHENTICATED', 'Account no longer exists');
+    return toPublicUser(user);
+  }
+
   private async issue(user: PublicUser): Promise<AuthResult> {
     return { user, token: await this.tokens.sign({ userId: user.id, role: user.role }) };
   }
