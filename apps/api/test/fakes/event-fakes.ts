@@ -7,15 +7,18 @@ import type {
 } from '../../src/modules/events/event.repository.js';
 import type { EventRecord } from '../../src/modules/events/event.types.js';
 import { AppError } from '../../src/shared/errors/app-error.js';
-
-type Stored = EventRecord & { deletedAt: Date | null };
+import { InMemoryStore, type StoredEvent as Stored } from './in-memory-store.js';
 
 const includesIgnoringCase = (text: string, part: string) =>
   text.toLowerCase().includes(part.toLowerCase());
 
 /** In-memory EventRepository for unit tests; verified by the same contract as the Prisma one. */
 export class InMemoryEventRepository implements EventRepository {
-  private readonly events: Stored[] = [];
+  constructor(private readonly store = new InMemoryStore()) {}
+
+  private get events(): Stored[] {
+    return this.store.events;
+  }
 
   async create(data: NewEvent): Promise<EventRecord> {
     this.assertCodeFree(data.code);
