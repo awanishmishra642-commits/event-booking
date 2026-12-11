@@ -35,7 +35,12 @@ export interface EventRepository {
   findByCode(code: string): Promise<EventRecord | null>;
   /** Returns null if the event does not exist; rejects a code clash with EVENT_CODE_TAKEN. */
   update(id: string, patch: EventPatch): Promise<EventRecord | null>;
-  /** Returns false if the event does not exist or is already deleted. */
+  /**
+   * Returns false if the event does not exist or is already deleted.
+   * Also cancels the event's confirmed bookings, in the same transaction.
+   */
   softDelete(id: string, at: Date): Promise<boolean>;
+  /** Atomically increases seatsAvailable; null if the event does not exist. */
+  addSeats(id: string, seats: number): Promise<EventRecord | null>;
   search(criteria: EventSearchCriteria): Promise<{ items: EventRecord[]; total: number }>;
 }

@@ -66,12 +66,36 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
-  async softDelete(id: string, at: Date): Promise<boolean> {
-    const { count } = await this.db.event.updateMany({
-      where: { id, deletedAt: null },
-      data: { deletedAt: at },
+  /**
+   * Deletes the event and cancels its confirmed bookings atomically. The event row is
+   * updated first, matching the lock order used by booking and cancellation.
+   */
+  softDelete(id: string, at: Date): Promise<boolean> {
+    return this.db.$transaction(async (tx) => {
+      const { count } = await tx.event.updateMany({
+        where: { id, deletedAt: null },
+        data: { deletedAt: at },
+      });
+      if (count === 0) return false;
+      await tx.booking.updateMany({
+        where: { eventId: id, status: 'CONFIRMED' },
+        data: { status: 'CANCELLED', cancelledAt: at },
+      });
+      return true;
     });
-    return count === 1;
+  }
+
+  async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    try {
+      return await this.db.event.update({
+        where: { id, deletedAt: null },
+        data: { seatsAvailable: { increment: seats } },
+        select: eventFields,
+      });
+    } catch (err) {
+      if (isNotFound(err)) return null;
+      throw err;
+    }
   }
 
   /**

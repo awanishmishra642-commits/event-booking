@@ -1,0 +1,33 @@
+import type { BookingRecord, BookingWithEvent } from './booking.types.js';
+
+export interface BookRequest {
+  userId: string;
+  eventId: string;
+  tickets: number;
+  /** Decides "has the event started?" and becomes bookedAt. */
+  now: Date;
+  idempotencyKey?: string;
+}
+
+export type BookOutcome =
+  | { ok: true; booking: BookingRecord; replayed: boolean }
+  | { ok: false; reason: 'EVENT_NOT_FOUND' | 'EVENT_STARTED' | 'IDEMPOTENCY_KEY_REUSED' }
+  | { ok: false; reason: 'INSUFFICIENT_SEATS'; available: number };
+
+export type CancelOutcome =
+  | { ok: true; booking: BookingRecord }
+  | { ok: false; reason: 'NOT_FOUND' | 'ALREADY_CANCELLED' | 'EVENT_STARTED' };
+
+/**
+ * Persistence port for bookings. `book` and `cancel` are atomic: seat counts can never go
+ * negative or be returned twice, however many requests race. Business outcomes are returned
+ * as values (not thrown) so the service decides how to present them.
+ * Behaviour is pinned down by test/contracts/booking-repository.contract.ts.
+ */
+export interface BookingRepository {
+  book(request: BookRequest): Promise<BookOutcome>;
+  findById(id: string): Promise<BookingRecord | null>;
+  /** Newest first, including bookings for events that were deleted since. */
+  listForUser(userId: string): Promise<BookingWithEvent[]>;
+  cancel(id: string, now: Date): Promise<CancelOutcome>;
+}

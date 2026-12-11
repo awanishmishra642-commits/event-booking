@@ -56,7 +56,21 @@ export class InMemoryEventRepository implements EventRepository {
     const event = this.live(id);
     if (!event) return false;
     event.deletedAt = at;
+    for (const booking of this.store.bookings) {
+      if (booking.eventId === id && booking.status === 'CONFIRMED') {
+        booking.status = 'CANCELLED';
+        booking.cancelledAt = at;
+      }
+    }
     return true;
+  }
+
+  async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    const event = this.live(id);
+    if (!event) return null;
+    event.seatsAvailable += seats;
+    event.updatedAt = new Date();
+    return strip(event);
   }
 
   async search(c: EventSearchCriteria): Promise<{ items: EventRecord[]; total: number }> {

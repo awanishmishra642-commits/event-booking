@@ -1,6 +1,8 @@
+import type { BookingRecord } from '../../src/modules/bookings/booking.types.js';
 import type { EventRecord } from '../../src/modules/events/event.types.js';
 
 export type StoredEvent = EventRecord & { deletedAt: Date | null };
+export type StoredBooking = BookingRecord & { idempotencyKey: string | null };
 
 /**
  * The shared "tables" behind the in-memory fakes. Repositories that must see each other's
@@ -9,4 +11,5 @@ export type StoredEvent = EventRecord & { deletedAt: Date | null };
  */
 export class InMemoryStore {
   readonly events: StoredEvent[] = [];
+  readonly bookings: StoredBooking[] = [];
 }
