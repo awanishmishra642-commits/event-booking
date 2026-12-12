@@ -46,6 +46,9 @@ export function anEvent(overrides: Partial<TicketEvent> = {}): TicketEvent {
     startsAt: '2030-03-15T19:30:00.000Z',
     price: 25,
     seatsAvailable: 100,
+    // Same zone as the test browser (TZ=UTC), so times read the same; tests about
+    // time zones set it explicitly.
+    timezone: 'UTC',
     createdAt: '2030-01-01T00:00:00.000Z',
     updatedAt: '2030-01-01T00:00:00.000Z',
     ...overrides,

@@ -72,12 +72,14 @@ describe('admin: manage events', () => {
     await user.click(within(form).getByRole('button', { name: 'Create event' }));
 
     expect(await screen.findByText('Event created')).toBeInTheDocument();
+    // The time is typed in the venue's zone (India by default), not the admin's browser zone.
     expect(sent).toEqual({
       code: 'ROCK-01',
       name: 'Rock Night',
       venue: 'Arena',
       category: 'CONCERT',
-      startsAt: '2030-06-01T19:30:00.000Z',
+      startsAt: '2030-06-01T14:00:00.000Z',
+      timezone: 'Asia/Kolkata',
       price: 35.5,
       seatsAvailable: 500,
     });
@@ -162,6 +164,36 @@ describe('admin: manage events', () => {
     expect(await screen.findByText('Event updated')).toBeInTheDocument();
     expect(sent).toEqual({ price: 60 });
     expect(await screen.findByText('$60.00')).toBeInTheDocument();
+  });
+
+  it("shows and edits the start time in the venue's own time zone", async () => {
+    const mumbai = anEvent({
+      name: 'Mumbai Gig',
+      startsAt: '2030-03-15T14:00:00.000Z', // 7:30 PM in India
+      timezone: 'Asia/Kolkata',
+    });
+    let sent: unknown;
+    server.use(
+      meAs(admin),
+      eventList([mumbai]).handler,
+      http.put(`/api/events/${mumbai.id}`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(mumbai);
+      }),
+    );
+    const { user } = openAdmin();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Mumbai Gig' }));
+    const form = screen.getByRole('dialog', { name: 'Edit event' });
+    expect(within(form).getByLabelText('Starts at')).toHaveValue('2030-03-15T19:30');
+    expect(within(form).getByLabelText('Time zone')).toHaveValue('Asia/Kolkata');
+
+    // Same wall-clock time, venue moved to London: the instant changes accordingly.
+    await user.selectOptions(within(form).getByLabelText('Time zone'), 'Europe/London');
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Event updated');
+    expect(sent).toEqual({ timezone: 'Europe/London', startsAt: '2030-03-15T19:30:00.000Z' });
   });
 
   it('adds seats to an event', async () => {

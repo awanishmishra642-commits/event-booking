@@ -37,6 +37,30 @@ describe('events dashboard', () => {
     expect(search.last()?.get('pageSize')).toBe('12');
   });
 
+  it("shows the venue's local time, plus the viewer's own time when it differs", async () => {
+    server.use(
+      meAs(alice),
+      eventSearch([
+        anEvent({
+          name: 'Mumbai Gig',
+          startsAt: '2030-03-15T14:00:00.000Z',
+          timezone: 'Asia/Kolkata',
+        }),
+        anEvent({ name: 'Local Gig', startsAt: '2030-03-15T14:00:00.000Z', timezone: 'UTC' }),
+      ]).handler,
+    );
+
+    asAlice(); // the test browser is in UTC
+
+    const mumbai = await screen.findByRole('article', { name: 'Mumbai Gig' });
+    expect(within(mumbai).getByText(/7:30\s?PM IST/)).toBeInTheDocument();
+    expect(within(mumbai).getByText(/2:00\s?PM your time/)).toBeInTheDocument();
+
+    const local = screen.getByRole('article', { name: 'Local Gig' });
+    expect(within(local).getByText(/2:00\s?PM UTC/)).toBeInTheDocument();
+    expect(within(local).queryByText(/your time/)).not.toBeInTheDocument();
+  });
+
   it('flags low availability and disables booking when sold out', async () => {
     server.use(
       meAs(alice),
