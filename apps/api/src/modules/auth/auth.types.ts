@@ -1,5 +1,8 @@
-/** Roles a user can have. Registration always creates USER; ADMIN only comes from seeding. */
-export const ROLES = ['USER', 'ADMIN'] as const;
+/**
+ * Roles a user can have. Registration always creates USER; ADMIN only comes from seeding;
+ * SUPPORT accounts are created by an admin.
+ */
+export const ROLES = ['USER', 'ADMIN', 'SUPPORT'] as const;
 export type Role = (typeof ROLES)[number];
 
 /** What we put in (and trust from) an access token. */

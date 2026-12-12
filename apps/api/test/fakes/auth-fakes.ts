@@ -37,6 +37,12 @@ export class InMemoryUserRepository implements UserRepository {
     this.users.push(user);
     return user;
   }
+
+  async listByRoles(roles: Role[]): Promise<UserRecord[]> {
+    return this.users
+      .filter((u) => roles.includes(u.role))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
 }
 
 /** Cheap reversible "hash" so tests stay fast; counts verify calls for timing-safety checks. */

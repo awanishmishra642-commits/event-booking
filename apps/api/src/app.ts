@@ -15,6 +15,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import type { GeoService } from './modules/locale/geo.service.js';
 import { localeRouter } from './modules/locale/locale.routes.js';
 import type { RatesService } from './modules/locale/rates.service.js';
+import { staffRouter } from './modules/users/staff.routes.js';
 import { AppError } from './shared/errors/app-error.js';
 import { logger } from './shared/logger.js';
 import { errorHandler, notFound } from './shared/middleware/error-handler.js';
@@ -99,6 +100,7 @@ export function createApp({
   app.use('/api', bookingsRouter(bookingService, tokenService));
   app.use('/api/events', eventsRouter(eventService, tokenService));
   app.use('/api', localeRouter(geoService, ratesService));
+  app.use('/api/admin/staff', staffRouter(authService, tokenService));
   if (webDistDir) app.use(webApp(webDistDir));
 
   app.use(notFound);

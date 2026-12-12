@@ -17,6 +17,8 @@ datasource db {
 enum Role {
   USER
   ADMIN
+  /// Handles support requests; can book over the limit and cancel for customers.
+  SUPPORT
 }
 
 enum EventCategory {

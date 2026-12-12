@@ -17,10 +17,13 @@ export function requireAuth(tokens: TokenService): RequestHandler {
 }
 
 /** Allows only the given role. Must follow requireAuth; fails closed (401) if it doesn't. */
-export function requireRole(role: Role): RequestHandler {
+/** Allows the request when the user has any of `roles`, e.g. requireRole('ADMIN', 'SUPPORT'). */
+export function requireRole(...roles: [Role, ...Role[]]): RequestHandler {
   return (req, _res, next) => {
     if (!req.auth) throw new AppError('UNAUTHENTICATED', 'Authentication required');
-    if (req.auth.role !== role) throw new AppError('FORBIDDEN', `Requires ${role} role`);
+    if (!roles.includes(req.auth.role)) {
+      throw new AppError('FORBIDDEN', `Requires ${roles.join(' or ')} role`);
+    }
     next();
   };
 }

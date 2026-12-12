@@ -23,6 +23,8 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   findById(id: string): Promise<UserRecord | null>;
   create(data: NewUser): Promise<UserRecord>;
+  /** Users with any of these roles, ordered by name. */
+  listByRoles(roles: Role[]): Promise<UserRecord[]>;
 }
 
 export function toPublicUser({ passwordHash: _hidden, ...user }: UserRecord): PublicUser {

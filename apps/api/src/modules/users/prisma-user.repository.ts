@@ -1,5 +1,6 @@
 import { isUniqueViolation, type Database } from '../../shared/db/prisma.js';
 import { AppError } from '../../shared/errors/app-error.js';
+import type { Role } from '../auth/auth.types.js';
 import type { NewUser, UserRecord, UserRepository } from './user.repository.js';
 
 const userFields = {
@@ -32,5 +33,13 @@ export class PrismaUserRepository implements UserRepository {
       if (isUniqueViolation(err)) throw new AppError('EMAIL_TAKEN', 'Email is already registered');
       throw err;
     }
+  }
+
+  listByRoles(roles: Role[]): Promise<UserRecord[]> {
+    return this.db.user.findMany({
+      where: { role: { in: roles } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: userFields,
+    });
   }
 }

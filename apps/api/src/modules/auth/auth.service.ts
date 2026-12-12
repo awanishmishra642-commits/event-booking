@@ -1,6 +1,6 @@
 import { AppError } from '../../shared/errors/app-error.js';
 import { toPublicUser, type PublicUser, type UserRepository } from '../users/user.repository.js';
-import type { PasswordHasher, TokenService } from './auth.types.js';
+import type { PasswordHasher, Role, TokenService } from './auth.types.js';
 
 export interface RegisterInput {
   name: string;
@@ -36,21 +36,36 @@ export class AuthService {
     private readonly tokens: TokenService,
   ) {}
 
-  async register({ name, email, password }: RegisterInput): Promise<AuthResult> {
+  async register(input: RegisterInput): Promise<AuthResult> {
+    // Role is never taken from input: self-registration can only ever create a USER.
+    return this.issue(await this.createAccount(input, 'USER'));
+  }
+
+  /** An admin creates a support agent; the agent logs in with the password the admin set. */
+  async createSupportAgent(input: RegisterInput): Promise<PublicUser> {
+    return this.createAccount(input, 'SUPPORT');
+  }
+
+  /** Admins and support staff, for the admin's team list. */
+  async listStaff(): Promise<PublicUser[]> {
+    return (await this.users.listByRoles(['ADMIN', 'SUPPORT'])).map(toPublicUser);
+  }
+
+  private async createAccount(
+    { name, email, password }: RegisterInput,
+    role: Role,
+  ): Promise<PublicUser> {
     const normalisedEmail = normaliseEmail(email);
     if (await this.users.findByEmail(normalisedEmail)) {
       throw new AppError('EMAIL_TAKEN', 'Email is already registered');
     }
-
-    // Role is never taken from input: self-registration can only ever create a USER.
     const user = await this.users.create({
       name: name.trim(),
       email: normalisedEmail,
       passwordHash: await this.hasher.hash(password),
-      role: 'USER',
+      role,
     });
-
-    return this.issue(toPublicUser(user));
+    return toPublicUser(user);
   }
 
   async login({ email, password, rememberMe = false }: LoginInput): Promise<AuthResult> {
