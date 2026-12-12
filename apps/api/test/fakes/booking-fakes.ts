@@ -15,7 +15,15 @@ import { InMemoryStore, type StoredBooking } from './in-memory-store.js';
 export class InMemoryBookingRepository implements BookingRepository {
   constructor(private readonly store = new InMemoryStore()) {}
 
-  async book({ userId, eventId, tickets, now, idempotencyKey }: BookRequest): Promise<BookOutcome> {
+  async book({
+    userId,
+    eventId,
+    tickets,
+    now,
+    idempotencyKey,
+    maxTicketsPerUser,
+    bookedById,
+  }: BookRequest): Promise<BookOutcome> {
     if (idempotencyKey !== undefined) {
       const existing = this.store.bookings.find(
         (b) => b.userId === userId && b.idempotencyKey === idempotencyKey,
@@ -30,6 +38,14 @@ export class InMemoryBookingRepository implements BookingRepository {
     const event = this.store.events.find((e) => e.id === eventId && e.deletedAt === null);
     if (!event) return { ok: false, reason: 'EVENT_NOT_FOUND' };
     if (event.startsAt <= now) return { ok: false, reason: 'EVENT_STARTED' };
+    if (maxTicketsPerUser !== undefined) {
+      const held = this.store.bookings
+        .filter((b) => b.userId === userId && b.eventId === eventId && b.status === 'CONFIRMED')
+        .reduce((sum, b) => sum + b.tickets, 0);
+      if (held + tickets > maxTicketsPerUser) {
+        return { ok: false, reason: 'TICKET_LIMIT', limit: maxTicketsPerUser, held };
+      }
+    }
     if (event.seatsAvailable < tickets) {
       return { ok: false, reason: 'INSUFFICIENT_SEATS', available: event.seatsAvailable };
     }
@@ -46,6 +62,7 @@ export class InMemoryBookingRepository implements BookingRepository {
       bookedAt: now,
       cancelledAt: null,
       idempotencyKey: idempotencyKey ?? null,
+      bookedById: bookedById ?? null,
     };
     this.store.bookings.push(booking);
     return { ok: true, replayed: false, booking: strip(booking) };

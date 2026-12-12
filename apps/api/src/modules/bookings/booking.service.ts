@@ -17,6 +17,9 @@ export interface BookingView {
   cancelledAt: Date | null;
 }
 
+/** Self-service limit per person per event; support staff can book more (bulk bookings). */
+export const MAX_TICKETS_PER_PERSON = 10;
+
 /** A row on "My Bookings": the booking, its event, and whether Cancel should be offered. */
 export interface MyBookingView extends BookingView {
   event: BookingEventSummary;
@@ -56,6 +59,18 @@ function bookingError(outcome: Exclude<BookOutcome, { ok: true }>, requested: nu
           : `Only ${outcome.available} seat${outcome.available === 1 ? '' : 's'} left`,
         { available: outcome.available, requested },
       );
+    case 'TICKET_LIMIT': {
+      const { limit, held } = outcome;
+      const remaining = Math.max(0, limit - held);
+      const bulk = 'For more, ask our support team for a bulk booking.';
+      return new AppError(
+        'TICKET_LIMIT_REACHED',
+        held === 0
+          ? `You can book up to ${limit} tickets per event. ${bulk}`
+          : `You already have ${held} tickets for this event, so you can book ${remaining} more. ${bulk}`,
+        { limit, held, requested, remaining },
+      );
+    }
   }
 }
 
@@ -92,6 +107,7 @@ export class BookingService {
       tickets,
       now: this.clock.now(),
       idempotencyKey,
+      maxTicketsPerUser: MAX_TICKETS_PER_PERSON,
     });
     if (!outcome.ok) throw bookingError(outcome, tickets);
     return { booking: toBookingView(outcome.booking), replayed: outcome.replayed };

@@ -231,7 +231,8 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
         );
 
         expect(booking.bookedById).toBe(staff);
-        expect(booked(await limited(event.id, 1)).bookedById).toBeNull();
+        // Alice now holds 20 (bulk tickets count toward her limit); someone else books normally.
+        expect(booked(await limited(event.id, 1, await createUser())).bookedById).toBeNull();
       });
     });
 

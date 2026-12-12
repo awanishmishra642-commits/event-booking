@@ -19,6 +19,7 @@ const bookingFields = {
   status: true,
   bookedAt: true,
   cancelledAt: true,
+  bookedById: true,
 } as const;
 
 const eventSummaryFields = {
@@ -61,10 +62,25 @@ export class PrismaBookingRepository implements BookingRepository {
   }
 
   private async bookIn(tx: Tx, request: BookRequest): Promise<BookOutcome> {
-    const { userId, eventId, tickets, now, idempotencyKey } = request;
+    const { userId, eventId, tickets, now, idempotencyKey, maxTicketsPerUser, bookedById } =
+      request;
     if (idempotencyKey !== undefined) {
       const replayed = await this.replay(tx, request);
       if (replayed) return replayed;
+    }
+
+    if (maxTicketsPerUser !== undefined) {
+      // Lock the event row first (the same order as every other seat write), so this
+      // user's concurrent bookings for the event queue here and each sees the others' count.
+      await tx.$executeRaw`SELECT 1 FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
+      const { _sum } = await tx.booking.aggregate({
+        where: { userId, eventId, status: 'CONFIRMED' },
+        _sum: { tickets: true },
+      });
+      const held = _sum.tickets ?? 0;
+      if (held + tickets > maxTicketsPerUser) {
+        return { ok: false, reason: 'TICKET_LIMIT', limit: maxTicketsPerUser, held };
+      }
     }
 
     const { count } = await tx.event.updateMany({
@@ -92,6 +108,7 @@ export class PrismaBookingRepository implements BookingRepository {
         totalPriceMinor: priceMinor * tickets,
         idempotencyKey: idempotencyKey ?? null,
         bookedAt: now,
+        bookedById: bookedById ?? null,
       },
       select: bookingFields,
     });

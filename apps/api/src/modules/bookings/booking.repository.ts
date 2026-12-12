@@ -7,12 +7,17 @@ export interface BookRequest {
   /** Decides "has the event started?" and becomes bookedAt. */
   now: Date;
   idempotencyKey?: string;
+  /** Most confirmed tickets one user may hold for the event, counting this booking. None: no limit. */
+  maxTicketsPerUser?: number;
+  /** Staff member booking on the user's behalf. */
+  bookedById?: string;
 }
 
 export type BookOutcome =
   | { ok: true; booking: BookingRecord; replayed: boolean }
   | { ok: false; reason: 'EVENT_NOT_FOUND' | 'EVENT_STARTED' | 'IDEMPOTENCY_KEY_REUSED' }
-  | { ok: false; reason: 'INSUFFICIENT_SEATS'; available: number };
+  | { ok: false; reason: 'INSUFFICIENT_SEATS'; available: number }
+  | { ok: false; reason: 'TICKET_LIMIT'; limit: number; held: number };
 
 export type CancelOutcome =
   | { ok: true; booking: BookingRecord }

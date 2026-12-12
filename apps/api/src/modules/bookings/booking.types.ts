@@ -14,6 +14,8 @@ export interface BookingRecord {
   status: BookingStatus;
   bookedAt: Date;
   cancelledAt: Date | null;
+  /** The staff member who booked on the customer's behalf; null for self-service bookings. */
+  bookedById: string | null;
 }
 
 /** What "My Bookings" shows about the event, even after the event is deleted. */
