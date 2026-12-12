@@ -27,7 +27,7 @@ describe('events dashboard', () => {
     const card = await screen.findByRole('article', { name: 'Midnight Jazz' });
     expect(within(card).getByText('Blue Room')).toBeInTheDocument();
     expect(within(card).getByText('Concert')).toBeInTheDocument();
-    expect(within(card).getByText('$49.50')).toBeInTheDocument();
+    expect(within(card).getByText('₹49.50')).toBeInTheDocument();
     expect(within(card).getByText('120 seats left')).toBeInTheDocument();
     expect(within(card).getByText(/Fri, Mar 15, 2030/)).toBeInTheDocument();
     expect(within(card).getByText(/7:30\s?PM/)).toBeInTheDocument();

@@ -46,13 +46,13 @@ describe('booking dialog', () => {
     expect(within(dialog).getByText('Blue Room', { exact: false })).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Tickets')).toHaveValue(1);
     await user.click(within(dialog).getByRole('button', { name: 'Add a ticket' }));
-    expect(within(dialog).getByText('$99.00')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹99.00')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Confirm booking' }));
 
     expect(
       await within(dialog).findByRole('heading', { name: "You're going!" }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText('2 tickets · $99.00')).toBeInTheDocument();
+    expect(within(dialog).getByText('2 tickets · ₹99.00')).toBeInTheDocument();
     expect(requests).toEqual([
       { body: { tickets: 2 }, key: expect.stringMatching(/^[\w-]{8,100}$/) },
     ]);

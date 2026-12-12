@@ -95,10 +95,10 @@ export function aBooking(overrides: Partial<Booking> = {}): Booking {
 
 /** A row of GET /api/bookings/me. */
 export function aMyBooking(event: TicketEvent, overrides: Partial<MyBooking> = {}): MyBooking {
-  const { id, code, name, venue, category, startsAt } = event;
+  const { id, code, name, venue, category, startsAt, timezone } = event;
   return {
     ...aBooking({ eventId: id }),
-    event: { id, code, name, venue, category, startsAt },
+    event: { id, code, name, venue, category, startsAt, timezone },
     canCancel: true,
     ...overrides,
   };

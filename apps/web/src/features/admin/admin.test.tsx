@@ -41,7 +41,7 @@ describe('admin: manage events', () => {
     const row = await screen.findByRole('row', { name: /Midnight Jazz/ });
     expect(within(row).getByText('JAZZ-01')).toBeInTheDocument();
     expect(within(row).getByText('Blue Room')).toBeInTheDocument();
-    expect(within(row).getByText('$49.50')).toBeInTheDocument();
+    expect(within(row).getByText('₹49.50')).toBeInTheDocument();
     expect(within(row).getByText('120')).toBeInTheDocument();
   });
 
@@ -163,7 +163,7 @@ describe('admin: manage events', () => {
 
     expect(await screen.findByText('Event updated')).toBeInTheDocument();
     expect(sent).toEqual({ price: 60 });
-    expect(await screen.findByText('$60.00')).toBeInTheDocument();
+    expect(await screen.findByText('₹60.00')).toBeInTheDocument();
   });
 
   it("shows and edits the start time in the venue's own time zone", async () => {

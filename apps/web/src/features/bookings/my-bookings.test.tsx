@@ -46,7 +46,7 @@ describe('My bookings', () => {
     const upcomingList = await screen.findByRole('list', { name: 'Upcoming' });
     const row = within(upcomingList).getByRole('listitem');
     expect(within(row).getByText('Midnight Jazz')).toBeInTheDocument();
-    expect(within(row).getByText('2 tickets · $99.00')).toBeInTheDocument();
+    expect(within(row).getByText('2 tickets · ₹99.00')).toBeInTheDocument();
     expect(within(row).getByText(/Fri, Mar 15, 2030/)).toBeInTheDocument();
     expect(
       within(row).getByRole('button', { name: 'Cancel booking for Midnight Jazz' }),
