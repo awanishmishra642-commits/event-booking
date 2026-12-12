@@ -1,0 +1,68 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { createEvent, createUser, logIn, logInAsAdmin } from './support.ts';
+
+/** Fails on any WCAG 2.1 A/AA violation axe can detect, with a readable summary. */
+async function expectNoViolations(page: Page, label: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const summary = violations.map(
+    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+  expect(summary, `${label}: accessibility violations`).toEqual([]);
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`accessibility, ${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem('stubly.theme', t), theme);
+    });
+
+    test('login and register pages', async ({ page }) => {
+      await page.goto('/login');
+      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expectNoViolations(page, 'login');
+
+      await page.getByRole('button', { name: 'Log in' }).click(); // show validation errors too
+      await expect(page.getByText('Email is required')).toBeVisible();
+      await expectNoViolations(page, 'login with errors');
+
+      await page.goto('/register');
+      await expectNoViolations(page, 'register');
+    });
+
+    test('events, booking dialog and My bookings', async ({ page }) => {
+      const event = await createEvent({ seatsAvailable: 5 });
+      await createEvent({ name: 'Sold out show', seatsAvailable: 0 });
+      const user = await createUser('Axe User');
+      await logIn(page, user.email, user.password);
+      await expect(page.getByRole('article').first()).toBeVisible();
+      await expectNoViolations(page, 'events dashboard');
+
+      await page.getByRole('searchbox', { name: 'Search events' }).fill(event.code);
+      await page.getByRole('button', { name: `Book tickets for ${event.name}` }).click();
+      await expectNoViolations(page, 'booking dialog');
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm booking' }).click();
+      await expect(page.getByRole('heading', { name: "You're going!" })).toBeVisible();
+      await expectNoViolations(page, 'booking confirmation');
+
+      await page.getByRole('link', { name: 'View my bookings' }).click();
+      await expect(page.getByRole('list', { name: 'Upcoming' })).toBeVisible();
+      await expectNoViolations(page, 'my bookings');
+    });
+
+    test('admin screens', async ({ page }) => {
+      await createEvent();
+      await logInAsAdmin(page);
+      await page.goto('/admin');
+      await expect(page.getByRole('table')).toBeVisible();
+      await expectNoViolations(page, 'admin table');
+
+      await page.getByRole('button', { name: 'New event' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Create event' }).click();
+      await expect(page.getByText('Name is required')).toBeVisible();
+      await expectNoViolations(page, 'event form with errors');
+    });
+  });
+}
