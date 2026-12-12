@@ -74,4 +74,11 @@ describe('loadConfig', () => {
 
     expect(() => loadConfig(env)).toThrow(/JWT_SECRET/);
   });
+
+  it('reads WEB_DIST_DIR so the API can also serve the built web app', () => {
+    expect(loadConfig(validEnv).webDistDir).toBeUndefined();
+    expect(loadConfig({ ...validEnv, WEB_DIST_DIR: '/app/apps/web/dist' }).webDistDir).toBe(
+      '/app/apps/web/dist',
+    );
+  });
 });
