@@ -15,6 +15,8 @@ export function anEvent(overrides: Partial<NewEvent> = {}): NewEvent {
     startsAt: at('2030-06-01T19:30:00Z'),
     priceMinor: 49950,
     seatsAvailable: 200,
+    // Not the default, so the contract proves the time zone is really stored.
+    timezone: 'Europe/London',
     ...overrides,
   };
 }

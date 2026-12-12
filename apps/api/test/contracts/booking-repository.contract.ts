@@ -284,6 +284,7 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
           venue: jazz.venue,
           category: jazz.category,
           startsAt: jazz.startsAt,
+          timezone: jazz.timezone,
         });
       });
 

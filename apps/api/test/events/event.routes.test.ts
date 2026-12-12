@@ -60,6 +60,7 @@ describe('Event routes', () => {
         startsAt: '2030-06-01T19:30:00.000Z',
         price: 499.5,
         seatsAvailable: 200,
+        timezone: 'Asia/Kolkata',
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });

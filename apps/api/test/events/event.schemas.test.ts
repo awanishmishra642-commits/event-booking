@@ -32,10 +32,21 @@ describe('createEventSchema', () => {
       startsAt: new Date('2030-06-01T14:00:00Z'),
       price: 499.5,
       seatsAvailable: 200,
+      timezone: 'Asia/Kolkata',
+    });
+  });
+
+  it("stores the venue's time zone (IANA name), defaulting to India", () => {
+    expect(createEventSchema.parse({ ...valid, timezone: 'Europe/London' }).timezone).toBe(
+      'Europe/London',
+    );
+    expect(updateEventSchema.parse({ timezone: 'America/New_York' })).toEqual({
+      timezone: 'America/New_York',
     });
   });
 
   it.each([
+    ['unknown time zone', { timezone: 'Mars/Olympus' }, 'timezone'],
     ['code too short', { code: 'AB' }, 'code'],
     ['code with spaces', { code: 'ROCK 24' }, 'code'],
     ['code too long', { code: 'X'.repeat(21) }, 'code'],
