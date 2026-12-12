@@ -102,6 +102,34 @@ Then a walkthrough in a real browser, which found layout and contrast fixes.
 - E2E tests in CI;
 - the [test report](../docs/TEST_REPORT.md) and the [README](../README.md).
 
+### 8. Shipping: GitHub and a live deployment
+
+> GitHub pe fresh repo bana ke push kar do
+
+(Push to a fresh GitHub repo.) I installed the GitHub CLI and signed in myself. Then the
+repo was created and pushed, and CI passed on GitHub. Follow-up: `dfb3556` updated the
+CI actions to Node 24.
+
+> theek h looks good ab eek kaam kar admin@example m events add karde kuch so that we start auditing it
+
+(Add demo events as the admin, so I can start auditing.) Ten varied events were added
+through the API: sold out, low stock, free, and one starting within two days.
+
+> railway p deploy karde
+
+(Deploy on Railway.) **Result:** `d2a2819` … `3e285dd`:
+- the API also serves the built web app (failing tests first, then the code);
+- a Dockerfile, tested locally before uploading;
+- Railway PostgreSQL;
+- production secrets generated as random values and set only on Railway.
+
+Live at https://stubly-production.up.railway.app.
+
+> live pe bhi demo events add kar do
+
+(Add the demo events on the live site too.) After that, a flaky CI accessibility check
+was found and fixed in `f6199f2`.
+
 ## How I worked with the AI
 
 - **One step at a time.** Short "Start Sprint N" prompts worked because the plan from
@@ -132,7 +160,9 @@ was changed, and every line is still valid JSON.
 | My Claude account email | Personal information |
 | My Git email | Personal information (it already appears as the commit author) |
 | The password of a throwaway local test account | A credential; the account was deleted after testing |
+| My local development JWT secret and admin password | Credentials for my local copy only (from my `.env`) |
 
-A scan found no real secrets: no JWT secret, admin password, login tokens or API keys.
-The app's own session settings files from the export were left out, because they are
-not part of the conversation.
+A scan of both files found none of the production secrets: no Railway JWT secret, admin
+password or database password, no Railway login token, login tokens or API keys.
+The app's own session files from the export (settings and one screenshot) were left
+out, because they are not part of the conversation.
