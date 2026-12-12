@@ -1,7 +1,13 @@
 import { jwtVerify, SignJWT } from 'jose';
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/errors/app-error.js';
-import { ROLES, type Role, type TokenPayload, type TokenService } from './auth.types.js';
+import {
+  ROLES,
+  type Role,
+  type SignOptions,
+  type TokenPayload,
+  type TokenService,
+} from './auth.types.js';
 
 const ALGORITHM = 'HS256';
 const UNIT_SECONDS = { s: 1, m: 60, h: 3600, d: 86400 } as const;
@@ -20,6 +26,8 @@ function isRole(value: unknown): value is Role {
 interface JwtTokenServiceOptions {
   secret: string;
   expiresIn: string;
+  /** Lifetime of "remember me" tokens. */
+  rememberExpiresIn?: string;
   clock: Clock;
 }
 
@@ -30,21 +38,27 @@ interface JwtTokenServiceOptions {
 export class JwtTokenService implements TokenService {
   private readonly key: Uint8Array;
   private readonly ttlSeconds: number;
+  private readonly rememberTtlSeconds: number;
   private readonly clock: Clock;
 
-  constructor({ secret, expiresIn, clock }: JwtTokenServiceOptions) {
+  constructor({ secret, expiresIn, rememberExpiresIn = '30d', clock }: JwtTokenServiceOptions) {
     this.key = new TextEncoder().encode(secret);
     this.ttlSeconds = toSeconds(expiresIn);
+    this.rememberTtlSeconds = toSeconds(rememberExpiresIn);
     this.clock = clock;
   }
 
-  async sign({ userId, role }: TokenPayload): Promise<string> {
+  async sign(
+    { userId, role }: TokenPayload,
+    { remember = false }: SignOptions = {},
+  ): Promise<string> {
     const issuedAt = Math.floor(this.clock.now().getTime() / 1000);
+    const ttl = remember ? this.rememberTtlSeconds : this.ttlSeconds;
     return new SignJWT({ role })
       .setProtectedHeader({ alg: ALGORITHM })
       .setSubject(userId)
       .setIssuedAt(issuedAt)
-      .setExpirationTime(issuedAt + this.ttlSeconds)
+      .setExpirationTime(issuedAt + ttl)
       .sign(this.key);
   }
 

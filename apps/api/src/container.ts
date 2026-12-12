@@ -20,6 +20,7 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
   const tokenService = new JwtTokenService({
     secret: config.jwtSecret,
     expiresIn: config.jwtExpiresIn,
+    rememberExpiresIn: config.jwtRememberExpiresIn,
     clock: systemClock,
   });
   const authService = new AuthService(

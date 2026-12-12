@@ -15,7 +15,12 @@ export interface PasswordHasher {
 }
 
 /** Issues and validates access tokens. `verify` throws AppError('UNAUTHENTICATED') on any problem. */
+export interface SignOptions {
+  /** "Remember me": issue a long-lived token instead of a short session. */
+  remember?: boolean;
+}
+
 export interface TokenService {
-  sign(payload: TokenPayload): Promise<string>;
+  sign(payload: TokenPayload, options?: SignOptions): Promise<string>;
   verify(token: string): Promise<TokenPayload>;
 }

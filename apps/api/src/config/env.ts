@@ -13,6 +13,11 @@ const envSchema = z
       .string()
       .regex(/^\d+[smhd]$/, 'JWT_EXPIRES_IN must look like 15m, 1h or 7d')
       .default('1h'),
+    /** Lifetime of "remember me" logins. */
+    JWT_REMEMBER_EXPIRES_IN: z
+      .string()
+      .regex(/^\d+[smhd]$/, 'JWT_REMEMBER_EXPIRES_IN must look like 7d or 30d')
+      .default('30d'),
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
     /** Login/register attempts allowed per IP per window (brute-force protection). */
@@ -32,6 +37,7 @@ export interface Config {
   databaseUrl: string;
   jwtSecret: string;
   jwtExpiresIn: string;
+  jwtRememberExpiresIn: string;
   corsOrigins: string[];
   bcryptRounds: number;
   authRateLimit: { windowMs: number; limit: number };
@@ -58,6 +64,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     databaseUrl: e.DATABASE_URL,
     jwtSecret: e.JWT_SECRET,
     jwtExpiresIn: e.JWT_EXPIRES_IN,
+    jwtRememberExpiresIn: e.JWT_REMEMBER_EXPIRES_IN,
     corsOrigins: e.CORS_ORIGIN.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),

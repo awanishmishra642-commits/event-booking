@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   PasswordHasher,
+  SignOptions,
   TokenPayload,
   TokenService,
 } from '../../src/modules/auth/auth.types.js';
@@ -51,8 +52,9 @@ export class FakePasswordHasher implements PasswordHasher {
 }
 
 export class FakeTokenService implements TokenService {
-  async sign({ userId, role }: TokenPayload): Promise<string> {
-    return `token:${userId}:${role}`;
+  /** `token:<userId>:<role>`, with `:remember` appended for long-lived tokens. */
+  async sign({ userId, role }: TokenPayload, options?: SignOptions): Promise<string> {
+    return `token:${userId}:${role}${options?.remember ? ':remember' : ''}`;
   }
 
   async verify(token: string): Promise<TokenPayload> {

@@ -11,6 +11,8 @@ export interface RegisterInput {
 export interface LoginInput {
   email: string;
   password: string;
+  /** Long-lived token ("remember me") instead of a short session. */
+  rememberMe?: boolean;
 }
 
 export interface AuthResult {
@@ -51,7 +53,7 @@ export class AuthService {
     return this.issue(toPublicUser(user));
   }
 
-  async login({ email, password }: LoginInput): Promise<AuthResult> {
+  async login({ email, password, rememberMe = false }: LoginInput): Promise<AuthResult> {
     const user = await this.users.findByEmail(normaliseEmail(email));
 
     this.dummyHash ??= this.hasher.hash('timing-equaliser');
@@ -61,7 +63,7 @@ export class AuthService {
     if (!user || !passwordMatches) {
       throw new AppError('UNAUTHENTICATED', 'Invalid email or password');
     }
-    return this.issue(toPublicUser(user));
+    return this.issue(toPublicUser(user), rememberMe);
   }
 
   /** Current profile for a verified token; 401 if the account no longer exists. */
@@ -71,7 +73,10 @@ export class AuthService {
     return toPublicUser(user);
   }
 
-  private async issue(user: PublicUser): Promise<AuthResult> {
-    return { user, token: await this.tokens.sign({ userId: user.id, role: user.role }) };
+  private async issue(user: PublicUser, remember = false): Promise<AuthResult> {
+    return {
+      user,
+      token: await this.tokens.sign({ userId: user.id, role: user.role }, { remember }),
+    };
   }
 }
