@@ -17,6 +17,10 @@ for (const theme of ['light', 'dark'] as const) {
   test.describe(`accessibility, ${theme} theme`, () => {
     test.beforeEach(async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('stubly.theme', t), theme);
+      // Colour transitions (e.g. the nav pill fading after a page change) would let axe
+      // measure an in-between colour on slow machines. With reduced motion the app's CSS
+      // makes transitions instant, so axe checks the colours users actually settle on.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
     });
 
     test('login and register pages', async ({ page }) => {
