@@ -86,6 +86,52 @@ describe('authentication', () => {
       expect(tokenStore.get()).toBe('new-token');
     });
 
+    it('remembers the login across browser restarts only when "Remember me" is ticked', async () => {
+      const bodies: unknown[] = [];
+      server.use(
+        http.post('/api/auth/login', async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({ user: alice, token: `token-${bodies.length}` });
+        }),
+        noEvents,
+      );
+      const { user } = renderApp('/login');
+
+      await user.type(await screen.findByLabelText('Email'), 'alice@example.com');
+      await user.type(screen.getByLabelText('Password'), 'Sup3r-secret');
+      const remember = screen.getByRole('checkbox', { name: 'Remember me' });
+      expect(remember).not.toBeChecked();
+      await user.click(remember);
+      await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+      await waitFor(() => expect(localStorage.getItem('stubly.token')).toBe('token-1'));
+      expect(bodies[0]).toEqual({
+        email: 'alice@example.com',
+        password: 'Sup3r-secret',
+        rememberMe: true,
+      });
+    });
+
+    it('keeps a normal login for this browser session only', async () => {
+      let body: unknown;
+      server.use(
+        http.post('/api/auth/login', async ({ request }) => {
+          body = await request.json();
+          return HttpResponse.json({ user: alice, token: 'session-token' });
+        }),
+        noEvents,
+      );
+      const { user } = renderApp('/login');
+
+      await user.type(await screen.findByLabelText('Email'), 'alice@example.com');
+      await user.type(screen.getByLabelText('Password'), 'Sup3r-secret');
+      await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+      await waitFor(() => expect(sessionStorage.getItem('stubly.token')).toBe('session-token'));
+      expect(localStorage.getItem('stubly.token')).toBeNull();
+      expect(body).toMatchObject({ rememberMe: false });
+    });
+
     it('shows the server message for wrong credentials', async () => {
       server.use(
         http.post('/api/auth/login', () =>

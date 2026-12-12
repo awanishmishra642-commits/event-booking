@@ -148,4 +148,23 @@ describe('tokenStore', () => {
     tokenStore.set(null);
     expect(localStorage.getItem('stubly.token')).toBeNull();
   });
+
+  it('keeps a session-only token in sessionStorage, so it ends when the browser closes', () => {
+    tokenStore.set('session-token', { remember: false });
+
+    expect(sessionStorage.getItem('stubly.token')).toBe('session-token');
+    expect(localStorage.getItem('stubly.token')).toBeNull();
+    expect(tokenStore.get()).toBe('session-token');
+
+    tokenStore.set(null);
+    expect(sessionStorage.getItem('stubly.token')).toBeNull();
+  });
+
+  it('a remembered login replaces a session one, and vice versa', () => {
+    tokenStore.set('session-token', { remember: false });
+    tokenStore.set('long-token', { remember: true });
+
+    expect(sessionStorage.getItem('stubly.token')).toBeNull();
+    expect(tokenStore.get()).toBe('long-token');
+  });
 });
