@@ -56,6 +56,26 @@ describe('BookingService', () => {
       });
     });
 
+    it('limits each person to 10 tickets per event and points to support for more', async () => {
+      const big = await events.create(anEvent({ code: 'BIG', seatsAvailable: 500 }));
+
+      await expect(service.book(ALICE, big.id, { tickets: 11 })).rejects.toMatchObject({
+        code: 'TICKET_LIMIT_REACHED',
+        status: 409,
+        message:
+          'You can book up to 10 tickets per event. For more, ask our support team for a bulk booking.',
+        details: { limit: 10, held: 0, requested: 11, remaining: 10 },
+      });
+
+      await service.book(ALICE, big.id, { tickets: 7 });
+      await expect(service.book(ALICE, big.id, { tickets: 4 })).rejects.toMatchObject({
+        code: 'TICKET_LIMIT_REACHED',
+        message:
+          'You already have 7 tickets for this event, so you can book 3 more. For more, ask our support team for a bulk booking.',
+        details: { limit: 10, held: 7, requested: 4, remaining: 3 },
+      });
+    });
+
     it('says "sold out" when no seats are left', async () => {
       await service.book(ALICE, concert.id, { tickets: 5 });
 

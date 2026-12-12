@@ -63,6 +63,7 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
             status: 'CONFIRMED',
             bookedAt: NOW,
             cancelledAt: null,
+            bookedById: null,
           },
         });
         expect(await seatsLeft(event.id)).toBe(7);
@@ -170,6 +171,67 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
         const sold = outcomes.reduce((sum, o) => sum + (o.ok ? o.booking.tickets : 0), 0);
         expect(sold).toBeLessThanOrEqual(20);
         expect(await seatsLeft(event.id)).toBe(20 - sold);
+      });
+    });
+
+    describe('ticket limit per person per event', () => {
+      const limited = (eventId: string, tickets: number, userId = alice) =>
+        bookings.book({ userId, eventId, tickets, now: NOW, maxTicketsPerUser: 10 });
+
+      it('counts everything the person already holds for the event', async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+        booked(await limited(event.id, 6));
+
+        await expect(limited(event.id, 5)).resolves.toEqual({
+          ok: false,
+          reason: 'TICKET_LIMIT',
+          limit: 10,
+          held: 6,
+        });
+        expect(await seatsLeft(event.id)).toBe(94);
+        booked(await limited(event.id, 4)); // exactly up to the limit is fine
+      });
+
+      it('does not count cancelled bookings or other people', async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+        const first = booked(await limited(event.id, 10));
+        await bookings.cancel(first.id, NOW);
+
+        booked(await limited(event.id, 10));
+        booked(await limited(event.id, 10, await createUser()));
+      });
+
+      it('holds under concurrency: one person racing 5 bookings of 3 gets at most 10', async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+
+        const outcomes = await Promise.all(Array.from({ length: 5 }, () => limited(event.id, 3)));
+
+        expect(outcomes.filter((o) => o.ok)).toHaveLength(3);
+        expect(await seatsLeft(event.id)).toBe(91);
+      });
+
+      it('applies no limit when none is given (staff booking for a customer)', async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+
+        booked(await bookings.book({ userId: alice, eventId: event.id, tickets: 50, now: NOW }));
+      });
+
+      it('records who made a booking on a customer’s behalf', async () => {
+        const staff = await createUser();
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+
+        const booking = booked(
+          await bookings.book({
+            userId: alice,
+            eventId: event.id,
+            tickets: 20,
+            now: NOW,
+            bookedById: staff,
+          }),
+        );
+
+        expect(booking.bookedById).toBe(staff);
+        expect(booked(await limited(event.id, 1)).bookedById).toBeNull();
       });
     });
 
