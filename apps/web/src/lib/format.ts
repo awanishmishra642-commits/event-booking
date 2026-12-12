@@ -6,9 +6,15 @@ import type { EventCategory } from './types';
  * (the API stores one currency); switching market is a one-line change.
  */
 const LOCALE = 'en-US';
-const CURRENCY = 'USD';
+/** Prices are stored in rupees: the real price. Other currencies are approximations. */
+export const BASE_CURRENCY = 'INR';
 
-const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY });
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: BASE_CURRENCY });
+
+/** An approximate amount in another currency: "≈ £39.90". */
+export function formatApprox(amount: number, currency: string): string {
+  return `≈ ${new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).format(amount)}`;
+}
 
 /**
  * Date parts in a given IANA zone (the venue's, for events); without one, the browser's.

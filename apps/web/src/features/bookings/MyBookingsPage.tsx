@@ -2,6 +2,7 @@ import { CalendarClock, MapPin, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
+import { ApproxPrice } from '../../components/Price';
 import { ErrorState } from '../../components/ErrorState';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
@@ -69,9 +70,12 @@ function BookingRow({
         </p>
       </div>
       <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-        <p className="font-semibold">
-          {pluralize(booking.tickets, 'ticket')} · {formatMoney(booking.totalPrice)}
-        </p>
+        <div className="flex flex-col sm:items-end">
+          <p className="font-semibold">
+            {pluralize(booking.tickets, 'ticket')} · {formatMoney(booking.totalPrice)}
+          </p>
+          <ApproxPrice amount={booking.totalPrice} />
+        </div>
         {onCancel && (
           <Button
             variant="secondary"

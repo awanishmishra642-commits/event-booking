@@ -4,6 +4,7 @@ import { Logo } from '../components/Logo';
 import { useAuth } from '../features/auth/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { AccountMenu } from './AccountMenu';
+import { CurrencyPicker } from './CurrencyPicker';
 
 /**
  * One nav for every screen size: a bottom tab bar on phones, pills in the header from `sm` up.
@@ -49,6 +50,7 @@ export function Layout() {
             )}
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            <CurrencyPicker />
             <button
               type="button"
               onClick={toggle}
@@ -65,9 +67,16 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 sm:py-10">
+      <main id="main" className="mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 sm:py-10">
         <Outlet />
       </main>
+      <footer className="mx-auto max-w-6xl px-4 pb-28 text-xs text-muted sm:px-6 sm:pb-8">
+        Prices are in Indian rupees; other currencies are approximate.{' '}
+        <a href="https://www.exchangerate-api.com" className="underline hover:text-ink">
+          Rates by Exchange Rate API
+        </a>
+        .
+      </footer>
     </div>
   );
 }

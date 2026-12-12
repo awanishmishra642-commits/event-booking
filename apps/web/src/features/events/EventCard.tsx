@@ -1,5 +1,6 @@
 import { MapPin, Ticket } from 'lucide-react';
 import { useId } from 'react';
+import { ApproxPrice } from '../../components/Price';
 import { Button } from '../../components/ui/Button';
 import {
   CATEGORY_LABELS,
@@ -86,6 +87,7 @@ export function EventCard({
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">
           <div className="flex flex-col">
             <span className="font-display text-2xl font-extrabold">{formatPrice(event.price)}</span>
+            <ApproxPrice amount={event.price} />
             <Availability seats={event.seatsAvailable} />
           </div>
           {soldOut ? (

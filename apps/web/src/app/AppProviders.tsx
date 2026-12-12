@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '../components/ui/Toaster';
 import { AuthProvider } from '../features/auth/AuthContext';
+import { ViewerProvider } from '../lib/viewer';
 
 export function AppProviders({
   queryClient,
@@ -12,9 +13,11 @@ export function AppProviders({
 }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ToastProvider>{children}</ToastProvider>
-      </AuthProvider>
+      <ViewerProvider>
+        <AuthProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
+      </ViewerProvider>
     </QueryClientProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { Minus, PartyPopper, Plus } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { ApproxPrice } from '../../components/Price';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -172,8 +173,11 @@ export function BookingDialog({ event, onClose }: { event: TicketEvent; onClose:
               <span className="text-sm text-muted">
                 {validCount || 0} × {formatPrice(event.price)}
               </span>
-              <span className="font-display text-2xl font-extrabold">
-                {formatMoney(validCount * event.price)}
+              <span className="flex flex-col items-end">
+                <span className="font-display text-2xl font-extrabold">
+                  {formatMoney(validCount * event.price)}
+                </span>
+                <ApproxPrice amount={validCount * event.price} />
               </span>
             </div>
 
