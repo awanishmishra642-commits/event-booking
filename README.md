@@ -1,0 +1,277 @@
+# Stubly: Event Ticket Booking System
+
+A full-stack ticket booking system built test-first for the Incubyte TDD kata. Users browse and search upcoming events, book seats (no overbooking, even under concurrent load) and cancel before the event starts. Admins create, edit, extend and delete events.
+
+**Stack:** Node.js + TypeScript, Express 5, PostgreSQL + Prisma, JWT auth · React 19 + Vite + Tailwind CSS · Vitest, Testing Library, MSW, Supertest, Playwright, axe-core.
+
+**Quality at a glance:** 391 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
+
+![Events dashboard](docs/screenshots/events.png)
+
+| Booking                                         | My bookings                                      | Admin                                |
+| ----------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| ![Booking dialog](docs/screenshots/booking.png) | ![My bookings](docs/screenshots/my-bookings.png) | ![Admin](docs/screenshots/admin.png) |
+
+| Dark mode                                      | Phone                                | Login                                |
+| ---------------------------------------------- | ------------------------------------ | ------------------------------------ |
+| ![Dark mode](docs/screenshots/events-dark.png) | ![Phone](docs/screenshots/phone.png) | ![Login](docs/screenshots/login.png) |
+
+---
+
+## Contents
+
+- [Run it locally](#run-it-locally)
+- [Testing](#testing)
+- [Architecture](#architecture)
+- [API](#api)
+- [Business rules and decisions](#business-rules-and-decisions)
+- [How overbooking is prevented](#how-overbooking-is-prevented)
+- [Security](#security)
+- [Development workflow](#development-workflow)
+- [My AI Usage](#my-ai-usage)
+
+---
+
+## Run it locally
+
+**You need:** Node.js 22 or newer (developed on 26) and Docker (for PostgreSQL).
+
+```bash
+# 1. Install dependencies (npm workspaces: API, web app and E2E suite)
+npm install
+
+# 2. Configure the API: copy the example and set JWT_SECRET and ADMIN_PASSWORD
+cp .env.example apps/api/.env
+
+# 3. Start PostgreSQL (dev database on :5432, test database on :5433)
+npm run db:up
+
+# 4. Create the schema and the admin account
+npm run db:generate -w apps/api
+npm run db:deploy -w apps/api
+npm run db:seed -w apps/api
+
+# 5. Run the API (:4000) and the web app (:5173), in two terminals
+npm run dev:api
+npm run dev:web
+```
+
+Open http://localhost:5173. Register a normal account from the sign-up page, or log in as the admin with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `apps/api/.env`. The seed is idempotent: running it again leaves an existing admin alone.
+
+### Environment variables (`apps/api/.env`)
+
+| Variable                                                | Purpose                                                                               | Default                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------- |
+| `DATABASE_URL`                                          | PostgreSQL for the running app                                                        | from `.env.example`     |
+| `TEST_DATABASE_URL`                                     | PostgreSQL for integration tests (wiped by tests)                                     | from `.env.example`     |
+| `JWT_SECRET`                                            | Signs access tokens. Must be changed; the app refuses the example value in production | n/a                     |
+| `JWT_EXPIRES_IN`                                        | Token lifetime                                                                        | `1h`                    |
+| `PORT`                                                  | API port                                                                              | `4000`                  |
+| `CORS_ORIGIN`                                           | Allowed web origins, comma-separated                                                  | `http://localhost:5173` |
+| `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MINUTES` | Login/register attempts per IP per window                                             | `20` per `15` min       |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`           | The admin account the seed creates                                                    | n/a                     |
+
+In development the web app proxies `/api` to the API, so the browser only ever talks to one origin.
+
+---
+
+## Testing
+
+| Command                                                       | What it runs                                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm test`                                                    | API unit + integration tests and web component tests                                 |
+| `npm run test:coverage`                                       | The same, with coverage reports in `apps/*/coverage`                                 |
+| `npm run test:e2e`                                            | Playwright: a real browser against the production build, the real API and PostgreSQL |
+| `npm run test:report`                                         | Everything above, then writes [docs/TEST_REPORT.md](docs/TEST_REPORT.md)             |
+| `npm run lint` · `npm run typecheck` · `npm run format:check` | Static checks (also run by the pre-commit hook and CI)                               |
+
+Integration and E2E tests need the databases from `npm run db:up`. Locally the E2E suite uses the Microsoft Edge that ships with Windows; in CI it installs Chromium.
+
+**The test pyramid**
+
+- **API unit tests** cover services and validation against in-memory fakes, with an injectable clock so time rules are tested exactly (for example "an event starting this very second can't be booked").
+- **Repository contract tests** run the _same_ suite against the in-memory fake and the PostgreSQL implementation. That proves the fake behaves like the real thing, including 30 concurrent bookings racing for 10 seats.
+- **HTTP tests** (Supertest) cover every endpoint: status codes, the error shape, auth and roles.
+- **Web tests** render the real route tree with Testing Library. The API is mocked at the network layer with MSW, so the real fetch client is exercised and any unmocked request fails the test.
+- **End-to-end tests** (Playwright) cover sign-up, booking, cancellation, the admin journey and the phone layout. Two browsers grab the last seat at the same moment and exactly one gets it. axe-core scans every screen for WCAG 2.1 AA problems in both themes.
+
+CI (GitHub Actions) runs lint, formatting, typecheck, all tests with coverage and the production build, then the E2E suite, and uploads the coverage and Playwright reports.
+
+---
+
+## Architecture
+
+```
+apps/
+  api/                 Express API
+    src/modules/       auth · users · events · bookings · health
+      <module>/        *.routes.ts (HTTP) → *.service.ts (rules) → *.repository.ts (port)
+                       prisma-*.repository.ts (PostgreSQL adapter)
+    src/shared/        errors, validation, money, clock, logging, Prisma client
+    prisma/            schema, migrations (with CHECK constraints), admin seed
+    test/              unit, contract, HTTP and integration tests + fakes
+  web/                 React SPA
+    src/features/      auth · events · bookings · admin (pages, dialogs, hooks)
+    src/components/    UI primitives (Button, Dialog, TextField, Toaster…)
+    src/lib/           typed API client, formatting, shared types
+e2e/                   Playwright suite, screenshot capture
+docs/                  test report, screenshots
+```
+
+**Backend.** The API is layered and only depends inward. Routes validate input with Zod and call services. Services hold the business rules and depend on repository _interfaces_, with Prisma implementations wired in a single composition root (`container.ts`). `createApp(deps)` receives everything it needs, which is what makes the fast unit tests and the contract tests possible.
+
+**Frontend.** Every route is behind guards: logged-in only, admin only, and guest only for login and register. TanStack Query handles server state and refreshes seat counts after every booking or cancellation. Forms use React Hook Form with Zod rules that mirror the API, and field errors from the server land on the matching inputs. The search filters live in the URL, so any search can be bookmarked or shared. Admin screens are lazy-loaded, and libraries ship in a separate cached chunk.
+
+**Data.**
+
+- Money is stored as integer minor units (cents), so there's no floating-point rounding.
+- Deleting an event is a soft delete, which keeps an audit trail.
+- PostgreSQL `CHECK` constraints (seats ≥ 0, tickets ≥ 1, price ≥ 0) are a last line of defence behind the application rules.
+
+---
+
+## API
+
+Every endpoint except register, login and health needs `Authorization: Bearer <token>`.
+
+| Method   | Path                        | Who    | Notes                                                                              |
+| -------- | --------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| `POST`   | `/api/auth/register`        | anyone | `{name, email, password}` → `201 {user, token}`. Always creates a `USER`           |
+| `POST`   | `/api/auth/login`           | anyone | `{email, password}` → `{user, token}`. Rate-limited                                |
+| `GET`    | `/api/auth/me`              | user   | The current user                                                                   |
+| `GET`    | `/api/events`               | user   | Upcoming events, soonest first, paginated                                          |
+| `GET`    | `/api/events/search`        | user   | `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, `pageSize` |
+| `GET`    | `/api/events/:id`           | user   | One event                                                                          |
+| `POST`   | `/api/events`               | admin  | Create (code, name, venue, category, startsAt, price, seatsAvailable)              |
+| `PUT`    | `/api/events/:id`           | admin  | Partial update                                                                     |
+| `DELETE` | `/api/events/:id`           | admin  | Soft delete; its confirmed bookings are cancelled                                  |
+| `POST`   | `/api/events/:id/add-seats` | admin  | `{seats}` (a whole number ≥ 1)                                                     |
+| `POST`   | `/api/events/:id/book`      | user   | `{tickets}`. Optional `Idempotency-Key` header for safe retries                    |
+| `GET`    | `/api/bookings/me`          | user   | The user's bookings with event details and `canCancel`                             |
+| `POST`   | `/api/bookings/:id/cancel`  | owner  | Cancel a booking and release its seats                                             |
+| `GET`    | `/health`                   | anyone | Liveness check                                                                     |
+
+**Errors** always have the same shape, and each `code` maps to exactly one HTTP status:
+
+```json
+{
+  "error": {
+    "code": "INSUFFICIENT_SEATS",
+    "message": "Only 5 seats left",
+    "details": { "available": 5, "requested": 6 }
+  },
+  "requestId": "6f1c…"
+}
+```
+
+`VALIDATION_ERROR` 400 (with `details.fields[]`) · `UNAUTHENTICATED` 401 · `FORBIDDEN` 403 · `NOT_FOUND` 404 · `EMAIL_TAKEN`, `EVENT_CODE_TAKEN`, `INSUFFICIENT_SEATS`, `EVENT_ALREADY_STARTED`, `BOOKING_ALREADY_CANCELLED` 409 · `IDEMPOTENCY_KEY_REUSED` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500. Every response carries an `X-Request-Id` that also appears in the logs.
+
+---
+
+## Business rules and decisions
+
+| Rule from the brief                                                                    | How it's enforced                                                                                                                                   |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **BR-1** Event codes are unique                                                        | Unique index plus a friendly `409 EVENT_CODE_TAKEN`. Codes are trimmed and upper-cased (3–20 of `A-Z 0-9 -`). A deleted event's code stays reserved |
+| **BR-2** Tickets are a whole number from 1 to the seats left; seats unchanged on error | Validated in the browser and the API, and enforced atomically in the database (below)                                                               |
+| **BR-3** No booking for events that have started                                       | Checked inside the same atomic update. An event starting this very second counts as started                                                         |
+| **BR-4** Bookings keep a price snapshot                                                | Each booking stores the unit price and total at booking time; later price changes don't affect it                                                   |
+| **BR-5** Only the owner cancels, only before the start, never twice                    | `403`, `409 EVENT_ALREADY_STARTED`, `409 BOOKING_ALREADY_CANCELLED`. Seats are returned exactly once, even if two cancels race                      |
+
+**Edge cases decided up front**
+
+- Nobody can register as an admin: `role` in the request body is ignored. The admin comes from the seed.
+- Deleting an event with bookings is allowed. It's a soft delete, and the bookings show as cancelled in My bookings, so customers can see what happened.
+- The same user may book the same event more than once; each booking is separate.
+- Sold-out events stay in the list with a disabled "Sold out" button. Past events never appear.
+- Adding 0, negative or fractional seats, and setting negative seats or prices, are all rejected with `400`.
+- Times are stored and sent in UTC (ISO 8601) and displayed in the user's timezone.
+
+---
+
+## How overbooking is prevented
+
+Reading "seats available", checking it, then writing it back is a race: two requests can both see 1 seat left. Instead, booking does a single guarded update inside a transaction (simplified):
+
+```sql
+UPDATE events SET seats_available = seats_available - :tickets
+WHERE id = :id AND deleted_at IS NULL AND starts_at > now() AND seats_available >= :tickets
+```
+
+If it updates no row, nothing was booked, and the service works out why: not found, started, or not enough seats. The database's row lock serialises competing bookings. A `CHECK (seats_available >= 0)` constraint makes overbooking impossible even if the application logic were wrong. I confirmed this by deliberately removing the guard: the concurrency tests failed and the constraint rejected the oversell.
+
+Cancelling and deleting lock the event row first as well, so all three operations take locks in the same order and can't deadlock.
+
+Verified at every level:
+
+- contract tests on PostgreSQL;
+- a smoke test firing 40 simultaneous HTTP requests at 10 seats (exactly 10 succeeded);
+- an E2E test with two browsers taking the last seat at the same moment.
+
+**Safe retries.** The booking endpoint accepts an `Idempotency-Key` header. Retrying with the same key returns the original booking (`200`, `Idempotent-Replayed: true`) instead of booking twice. The web app sends one key per booking attempt and reuses it when a retry might duplicate, such as after a dropped connection.
+
+---
+
+## Security
+
+- Passwords are hashed with bcrypt. Login takes the same time whether or not the email exists, so it doesn't reveal which emails are registered.
+- JWTs (HS256) with a short lifetime. The secret is required, and the example value is refused in production.
+- Roles are checked on the server for every admin endpoint; the UI only hides what a user can't use.
+- Login and register are rate-limited per IP. Helmet sets security headers, CORS is restricted to the configured origins, and JSON bodies are limited to 100 kB.
+- All input is validated with Zod. Malformed ids return `404` instead of reaching the database.
+- Secrets live in `apps/api/.env`, which is git-ignored. Only `.env.example` is committed.
+
+---
+
+## Development workflow
+
+- **TDD throughout.** Each feature landed as a `test(...)` commit that fails, followed by the `feat(...)` commit that makes it pass, with `refactor(...)` commits where needed. `git log --oneline` reads as a sequence of Red → Green → Refactor steps.
+- **Conventional Commits**, checked by commitlint. A Husky pre-commit hook runs ESLint and Prettier on staged files.
+- **Bugs found by tests and checks are written up in the commit that fixes them.** Examples:
+  - a race in the dashboard filters that silently dropped a filter;
+  - colour contrast below WCAG AA, found by the axe scans;
+  - a phone layout that pushed the account menu off screen, found by checking in a real browser.
+- The full SDLC plan written before any code is in [PROJECT_PLAN.md](PROJECT_PLAN.md).
+
+---
+
+## My AI Usage
+
+### Tools
+
+- **Claude Code** (Anthropic's coding agent, model Claude Opus 5.5), used in the Claude desktop app for the whole project, from planning through the final docs.
+
+### How I used it
+
+- **Planning.** I gave it the assessment brief and asked for an SDLC plan. It produced [PROJECT_PLAN.md](PROJECT_PLAN.md): requirements, business rules as acceptance criteria, edge-case decisions, architecture, the concurrency design and the sprint backlog. We then worked through it sprint by sprint.
+- **Test-first implementation.** For each feature, it wrote the failing tests first, ran them to confirm they failed for the right reason, committed them, then wrote the code to make them pass. I reviewed each step before moving on.
+- **Environment setup.** It installed and configured the toolchain: Node, Git, Docker, PostgreSQL, ESLint, Prettier, Husky, commitlint and CI. It asked before installing anything.
+- **Debugging and verification.** It ran the app against the real database and in a real browser, and wrote smoke tests (for example 40 simultaneous booking requests for 10 seats). Problems that turned up are fixed and described in their commits.
+
+### Where AI help mattered, and where I steered
+
+- **Bugs the AI-written tests caught in AI-written code.** These are why the tests were written first:
+  - a filter race in the dashboard;
+  - WCAG contrast failures in the colour palette;
+  - a phone layout that hid the account menu.
+- **Mistakes it made, and how they were caught:**
+  - an over-optimistic contrast comment ("4.6:1") measured against white instead of the real background;
+  - test data that mangled a non-ASCII character through the shell;
+  - a fix-up script that renamed the wrong demo event during the browser check.
+
+  Each was caught by a test, a check or a visual review, not shipped.
+
+- **Decisions I made:**
+  - running PostgreSQL in Docker;
+  - the project's location (the working name "Stubly" was the AI's suggestion);
+  - when to move from sprint to sprint;
+  - keeping real credentials out of the AI session entirely (the AI used throwaway test accounts and never saw or typed the real admin password).
+
+### Transparency
+
+- Every commit where AI helped ends with a `Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>` trailer.
+- The raw, unedited AI session exports are in [`prompts/`](prompts/).
+
+### Reflection
+
+> _To be written by me, in my own words: what worked well, what I would do differently, and what I learned about working with an AI agent under TDD._
