@@ -1,0 +1,126 @@
+# AI prompts: a guide to the raw exports
+
+> **This page is a curated summary.** The complete, unedited chat exports are the other
+> files in this folder. If a secret had to be removed from them, it is replaced with
+> `[REDACTED]` and listed at the bottom of this page. Nothing else is changed.
+
+The whole project was built in conversation with **Claude (Opus 5.5) in Claude Code**,
+one sprint at a time. Each sprint started only when I asked for it, so I could review the
+previous one first. Every commit that AI helped write ends with a
+`Co-authored-by: Claude Opus 5.5` trailer.
+
+## The prompts that shaped the project
+
+Quoted exactly as typed, typos included.
+
+### 1. Planning: the SDLC plan
+
+> there is a pdf in the folder think like a senior software developer and create a plan
+> for createing that project use sdlc software development life cycle including all phase
+> and create a creation plan for this so that we can make this projects scalable and
+> standout unique from the crowd
+
+**Why it worked:** it named a role (senior developer), a method (the full SDLC), and two
+quality goals (scalable, and stands out), instead of asking for code straight away.
+
+**Result:** [`PROJECT_PLAN.md`](../PROJECT_PLAN.md): requirements, architecture, a sprint
+plan, the testing strategy and risks. Every later sprint followed it.
+
+### 2. Sprint 0: foundations
+
+> Yes, start Sprint 0
+
+Decisions I made when asked:
+- install Node.js and Git with winget;
+- use Docker Desktop for PostgreSQL;
+- move the project to `C:\dev\event-booking`.
+
+I also set my own Git identity, instead of letting the AI enter credentials.
+
+**Result:** `4ea8ba0`: monorepo, tooling, database schema, CI, commit hooks.
+
+### 3. Sprint 1: API core and authentication
+
+> Start Sprint 1
+
+**Result:** `876d9e9` … `d3b475a`:
+- health check and consistent errors;
+- validated config;
+- bcrypt and JWT;
+- register, login and `GET /me`;
+- role guards;
+- admin seeding;
+- rate limiting.
+
+Every feature is a failing-test commit followed by the code that passes it.
+
+### 4. Sprint 2: events
+
+> Start Sprint 2
+
+**Result:** `a6a2e66` … `0338111`:
+- event create, update, delete and search;
+- money stored in minor units;
+- unique event codes;
+- the same repository contract tests run against an in-memory fake and real PostgreSQL.
+
+### 5. Sprint 3: bookings, no overbooking
+
+> Yes, install it
+
+(Docker Desktop, so the tests could use a real database.)
+
+> Start Sprint 3
+
+**Result:** `c7e23aa` … `d2913a3`:
+- booking, add-seats, My Bookings and cancellation;
+- overbooking prevented by an atomic, guarded update;
+- idempotency keys for safe retries.
+
+Verified with 40 simultaneous requests for 10 seats: exactly 10 succeeded.
+
+### 6. Sprint 4: the React frontend
+
+> Start Sprint 4
+
+**Result:** `3866ee9` … `a0a05d6`:
+- login and register;
+- events dashboard with search and filters kept in the URL;
+- booking dialog and My Bookings;
+- admin screens;
+- light and dark themes, and a phone layout.
+
+Then a walkthrough in a real browser, which found layout and contrast fixes.
+
+### 7. Sprint 5: end-to-end tests and documentation
+
+> Start Sprint 5
+
+**Result:** `304c4e6` … `cde027b`:
+- Playwright end-to-end tests against the real stack, including a race for the last seat;
+- accessibility scans in both themes;
+- E2E tests in CI;
+- the [test report](../docs/TEST_REPORT.md) and the [README](../README.md).
+
+## How I worked with the AI
+
+- **One step at a time.** Short "Start Sprint N" prompts worked because the plan from
+  prompt 1 already defined each sprint. Pausing between sprints let me check the work
+  before moving on.
+- **The decisions stayed mine.** Installs, where the project lives, my Git identity and
+  credentials, and when to move on were my calls. The AI asked instead of assuming.
+- **Test-first by design.** The plan asked for TDD, so the history shows failing-test
+  commits followed by the code that passes them.
+- **Honest records.** These prompts are kept raw, and AI involvement is marked on every
+  commit, as the assessment asks.
+
+## Files in this folder
+
+| File | What it is |
+|---|---|
+| `README.md` | This guide (curated). |
+| *Raw chat exports* | The full, unedited sessions exported from Claude. |
+
+### Redactions
+
+None yet. Any removed secret will be listed here with the file it came from.
