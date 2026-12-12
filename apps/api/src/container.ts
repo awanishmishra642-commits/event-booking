@@ -39,7 +39,7 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       bookingService,
       tokenService,
       corsOrigins: config.corsOrigins,
-      authRateLimit: { windowMs: 15 * 60_000, limit: 20 },
+      authRateLimit: config.authRateLimit,
       trustProxy: config.nodeEnv === 'production',
     },
   };

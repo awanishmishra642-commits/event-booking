@@ -15,6 +15,9 @@ const envSchema = z
       .default('1h'),
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+    /** Login/register attempts allowed per IP per window (brute-force protection). */
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
+    AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(15),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.JWT_SECRET === EXAMPLE_JWT_SECRET), {
     path: ['JWT_SECRET'],
@@ -29,6 +32,7 @@ export interface Config {
   jwtExpiresIn: string;
   corsOrigins: string[];
   bcryptRounds: number;
+  authRateLimit: { windowMs: number; limit: number };
 }
 
 /**
@@ -55,5 +59,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       .map((origin) => origin.trim())
       .filter(Boolean),
     bcryptRounds: e.BCRYPT_ROUNDS,
+    authRateLimit: {
+      windowMs: e.AUTH_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+      limit: e.AUTH_RATE_LIMIT_MAX,
+    },
   };
 }
