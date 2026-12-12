@@ -40,14 +40,12 @@ export function EventCard({
   return (
     <article
       aria-labelledby={titleId}
-      className={`group flex overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${soldOut ? 'opacity-75' : ''}`}
+      className={`group flex overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg`}
     >
       <div
         className={`${style.bg} flex w-20 shrink-0 flex-col items-center justify-center text-on-category`}
       >
-        <span className="text-xs font-bold tracking-widest opacity-90">
-          {monthShort(event.startsAt)}
-        </span>
+        <span className="text-xs font-bold tracking-widest">{monthShort(event.startsAt)}</span>
         <span className="font-display text-3xl font-extrabold leading-none">
           {dayNumber(event.startsAt)}
         </span>

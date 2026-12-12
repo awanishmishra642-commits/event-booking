@@ -37,7 +37,7 @@ function BookingRow({
   const dimmed = booking.status === 'CANCELLED';
   return (
     <li
-      className={`flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:p-5 ${dimmed ? 'opacity-70' : ''}`}
+      className={`flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:p-5`}
     >
       <div
         aria-hidden

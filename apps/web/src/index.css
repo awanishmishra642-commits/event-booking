@@ -13,16 +13,17 @@
   --ink: #1d1a16;
   --muted: #6b6358;
   --line: #e2dacb;
-  --accent: #d9452c; /* ticket coral; 4.6:1 on white for text */
+  /* Text colours are at least 4.5:1 on bg, surface and surface-2 (WCAG AA). */
+  --accent: #b8361f; /* ticket coral */
   --accent-ink: #ffffff;
-  --success: #2f7d4f;
+  --success: #2a7248;
   --danger: #b42318;
   --danger-ink: #ffffff;
   /* Text on category-coloured surfaces (date stubs). */
   --on-category: #ffffff;
-  --concert: #d9452c;
+  --concert: #b8361f;
   --conference: #4453c7;
-  --sports: #2f7d4f;
+  --sports: #2a7248;
   --theatre: #8a3ea6;
   --other: #6b6358;
   color-scheme: light;

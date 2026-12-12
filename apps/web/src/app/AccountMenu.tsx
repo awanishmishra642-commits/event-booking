@@ -34,7 +34,6 @@ export function AccountMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Account menu for ${user.name}`}
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1.5 rounded-full p-1 pr-2 transition hover:bg-surface-2"
       >
@@ -45,6 +44,8 @@ export function AccountMenu() {
           {initials(user.name)}
         </span>
         <ChevronDown aria-hidden className="size-4 text-muted" />
+        {/* Spoken name; the initials are decorative (a visible label that differs from it breaks voice control). */}
+        <span className="sr-only">Account menu for {user.name}</span>
       </button>
       {open && (
         <div
