@@ -4,7 +4,8 @@
   "description": "Full-stack Event Ticket Booking System (TDD kata)",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "engines": {
     "node": ">=22"
@@ -19,7 +20,8 @@
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d db db_test",
     "db:down": "docker compose down",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e": "npm run e2e -w e2e"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

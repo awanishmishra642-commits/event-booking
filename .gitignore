@@ -14,3 +14,7 @@ Thumbs.db
 .idea/
 # assessment brief is not part of the repo
 *.pdf
+
+# Playwright
+e2e/playwright-report/
+e2e/test-results/

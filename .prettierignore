@@ -4,3 +4,5 @@ coverage
 package-lock.json
 prompts
 **/prisma/migrations
+e2e/playwright-report
+e2e/test-results
