@@ -119,8 +119,20 @@ Then a walkthrough in a real browser, which found layout and contrast fixes.
 | File | What it is |
 |---|---|
 | `README.md` | This guide (curated). |
-| *Raw chat exports* | The full, unedited sessions exported from Claude. |
+| `claude-code-session-transcript.jsonl` | The full, unedited Claude Code session, exported from the Claude desktop app (one JSON record per line). |
+| `claude-code-session-1eac190b.jsonl` | The same session's own log file from that export, kept as exported. |
 
 ### Redactions
 
-None yet. Any removed secret will be listed here with the file it came from.
+Only these values were replaced with `[REDACTED]` in both `.jsonl` files. Nothing else
+was changed, and every line is still valid JSON.
+
+| What | Why |
+|---|---|
+| My Claude account email | Personal information |
+| My Git email | Personal information (it already appears as the commit author) |
+| The password of a throwaway local test account | A credential; the account was deleted after testing |
+
+A scan found no real secrets: no JWT secret, admin password, login tokens or API keys.
+The app's own session settings files from the export were left out, because they are
+not part of the conversation.

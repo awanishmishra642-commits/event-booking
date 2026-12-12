@@ -7,3 +7,6 @@ prompts
 e2e/playwright-report
 e2e/test-results
 docs/TEST_REPORT.md
+
+# Raw AI chat exports: kept exactly as exported
+prompts/*.jsonl
