@@ -1,5 +1,5 @@
 # One image serves the API and the built React app from the same origin.
-# Used by Railway (see railway.json); works on any container host.
+# Railway builds it automatically (Dockerfile at the repo root); works on any container host.
 FROM node:26-slim
 
 # Prisma's migration engine needs OpenSSL.
