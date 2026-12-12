@@ -2,9 +2,11 @@
 
 A full-stack ticket booking system built test-first for the Incubyte TDD kata. Users browse and search upcoming events, book seats (no overbooking, even under concurrent load) and cancel before the event starts. Admins create, edit, extend and delete events.
 
+**Live demo:** https://stubly-production.up.railway.app
+
 **Stack:** Node.js + TypeScript, Express 5, PostgreSQL + Prisma, JWT auth · React 19 + Vite + Tailwind CSS · Vitest, Testing Library, MSW, Supertest, Playwright, axe-core.
 
-**Quality at a glance:** 391 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
+**Quality at a glance:** 399 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
 
 ![Events dashboard](docs/screenshots/events.png)
 
@@ -21,6 +23,7 @@ A full-stack ticket booking system built test-first for the Incubyte TDD kata. U
 ## Contents
 
 - [Run it locally](#run-it-locally)
+- [Deployment](#deployment)
 - [Testing](#testing)
 - [Architecture](#architecture)
 - [API](#api)
@@ -70,8 +73,19 @@ Open http://localhost:5173. Register a normal account from the sign-up page, or 
 | `CORS_ORIGIN`                                           | Allowed web origins, comma-separated                                                  | `http://localhost:5173` |
 | `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MINUTES` | Login/register attempts per IP per window                                             | `20` per `15` min       |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`           | The admin account the seed creates                                                    | n/a                     |
+| `WEB_DIST_DIR`                                          | Built web app folder; when set, the API serves it too (production)                    | not set                 |
 
 In development the web app proxies `/api` to the API, so the browser only ever talks to one origin.
+
+---
+
+## Deployment
+
+Live at **https://stubly-production.up.railway.app**, hosted on Railway with Railway PostgreSQL.
+
+One container serves the API and the built React app from the same origin, so there is no CORS setup. Railway builds the [`Dockerfile`](Dockerfile) automatically. On every start the container applies pending migrations, makes sure the admin account exists, then starts the server.
+
+Production settings are Railway service variables: `DATABASE_URL` (a reference to the Postgres service), `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The secrets are random values set only on Railway, never committed.
 
 ---
 

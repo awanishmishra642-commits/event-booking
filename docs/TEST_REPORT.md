@@ -1,22 +1,22 @@
 # Test report
 
-Generated 2026-12-12 06:10 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+Generated 2026-12-12 17:44 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
 
-**✅ 391 of 391 tests passed.** Nothing is skipped.
+**✅ 399 of 399 tests passed.** Nothing is skipped.
 
 ## Summary
 
 | Suite | What it runs against | Files | Tests | Passed | Failed | Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 21 | 321 | 321 | 0 | 9 s |
-| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 6 | 53 | 53 | 0 | 10 s |
-| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 5 | 17 | 17 | 0 | 44 s |
+| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 22 | 329 | 329 | 0 | 17 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 6 | 53 | 53 | 0 | 22 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 5 | 17 | 17 | 0 | 92 s |
 
 ## Coverage
 
 | App | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
-| API | 96.3% | 96.0% | 93.5% | 98.2% |
+| API | 96.4% | 96.0% | 93.6% | 98.2% |
 | Web | 94.3% | 92.2% | 85.4% | 91.5% |
 
 HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
@@ -50,13 +50,13 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) sells exactly the available seats when 30 requests race for 10 seats
 - ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) never sells more than the stock with mixed ticket counts
 - ✅ *API*: loadConfig rejects a rate limit that is not a positive whole number
-- ✅ *API*: createEventSchema rejects fractional seats
-- ✅ *API*: createEventSchema accepts a free event with zero seats left
 - ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=0 and leaves seats unchanged (BR-2)
 - ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=-1 and leaves seats unchanged (BR-2)
 - ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=1.5 and leaves seats unchanged (BR-2)
 - ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets="2" and leaves seats unchanged (BR-2)
 - ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=null and leaves seats unchanged (BR-2)
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 409 INSUFFICIENT_SEATS for more than available, seats unchanged (BR-2)
+- ✅ *API*: bookTicketsSchema (BR-2: whole number, at least 1) accepts 1 tickets
 - …and 26 more
 
 ### BR-3: Past (started) events cannot be booked
@@ -202,6 +202,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ loadConfig fails fast when JWT_EXPIRES_IN has no unit, naming the bad variable
 - ✅ loadConfig fails fast when NODE_ENV is unknown, naming the bad variable
 - ✅ loadConfig refuses the example JWT secret in production
+- ✅ loadConfig reads WEB_DIST_DIR so the API can also serve the built web app
 
 **`apps/api/test/error-handler.test.ts`**
 
@@ -209,6 +210,16 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ errorHandler handles errors from async handlers (Express 5 promise rejection)
 - ✅ errorHandler hides unexpected errors behind a generic 500
 - ✅ AppError is a real Error with a name, so stack traces and instanceof work
+
+**`apps/api/test/web-app.test.ts`**
+
+- ✅ serving the web app (single-service deploy) serves the SPA at /
+- ✅ serving the web app (single-service deploy) serves index.html for client-side routes, so deep links and reloads work
+- ✅ serving the web app (single-service deploy) serves hashed assets with a long, immutable cache
+- ✅ serving the web app (single-service deploy) keeps 404s for unknown API routes and missing assets
+- ✅ serving the web app (single-service deploy) still answers the health check
+- ✅ serving the web app (single-service deploy) does not serve the SPA for non-GET requests
+- ✅ without a web build configured responds 404 at / (API-only, as in development)
 
 **`apps/api/test/auth/auth.middleware.test.ts`**
 
@@ -275,110 +286,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
 - ✅ JwtTokenService rejects garbage
 - ✅ JwtTokenService rejects a validly signed token with an unknown role
-
-**`apps/api/test/events/event.routes.test.ts`**
-
-- ✅ Event routes authentication post /api/events responds 401 without a token
-- ✅ Event routes authentication get /api/events responds 401 without a token
-- ✅ Event routes authentication get /api/events/search responds 401 without a token
-- ✅ Event routes authentication get /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
-- ✅ Event routes authentication put /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
-- ✅ Event routes authentication delete /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
-- ✅ Event routes POST /api/events (admin only) creates the event and returns it with a normalised code and major-unit price
-- ✅ Event routes POST /api/events (admin only) responds 403 for a regular user
-- ✅ Event routes POST /api/events (admin only) responds 400 with field errors for an invalid event
-- ✅ Event routes POST /api/events (admin only) responds 400 for an event in the past
-- ✅ Event routes POST /api/events (admin only) responds 409 EVENT_CODE_TAKEN for a duplicate code in any case (BR-1)
-- ✅ Event routes GET /api/events lists upcoming events, soonest first, with paging metadata
-- ✅ Event routes GET /api/events supports page and pageSize
-- ✅ Event routes GET /api/events/search filters by name, category and price range
-- ✅ Event routes GET /api/events/search responds 400 for an impossible range
-- ✅ Event routes GET /api/events/:id returns the event
-- ✅ Event routes GET /api/events/:id responds 404 for 00000000-0000-0000-0000-000000000000
-- ✅ Event routes GET /api/events/:id responds 404 for not-a-uuid
-- ✅ Event routes PUT /api/events/:id (admin only) updates only the fields sent
-- ✅ Event routes PUT /api/events/:id (admin only) responds 403 for a regular user
-- ✅ Event routes PUT /api/events/:id (admin only) responds 400 for an empty update
-- ✅ Event routes PUT /api/events/:id (admin only) responds 409 when taking another event's code (BR-1)
-- ✅ Event routes PUT /api/events/:id (admin only) responds 404 for an unknown event
-- ✅ Event routes DELETE /api/events/:id (admin only) responds 204 and the event is gone
-- ✅ Event routes DELETE /api/events/:id (admin only) responds 403 for a regular user
-- ✅ Event routes DELETE /api/events/:id (admin only) responds 404 for an unknown event
-
-**`apps/api/test/events/event.schemas.test.ts`**
-
-- ✅ createEventSchema normalises a valid event: code upper-cased, text trimmed, category upper-cased, date parsed
-- ✅ createEventSchema rejects code too short
-- ✅ createEventSchema rejects code with spaces
-- ✅ createEventSchema rejects code too long
-- ✅ createEventSchema rejects blank name
-- ✅ createEventSchema rejects blank venue
-- ✅ createEventSchema rejects unknown category
-- ✅ createEventSchema rejects date without timezone
-- ✅ createEventSchema rejects not a date
-- ✅ createEventSchema rejects negative price
-- ✅ createEventSchema rejects price with 3 decimals
-- ✅ createEventSchema rejects price as a string
-- ✅ createEventSchema rejects negative seats
-- ✅ createEventSchema rejects fractional seats
-- ✅ createEventSchema accepts a free event with zero seats left
-- ✅ createEventSchema requires every field
-- ✅ updateEventSchema accepts a partial update and normalises it
-- ✅ updateEventSchema rejects an empty update
-- ✅ updateEventSchema still validates the fields that are sent
-- ✅ searchEventsSchema applies paging defaults when no query is given
-- ✅ searchEventsSchema coerces query-string values and treats empty strings as "not set"
-- ✅ searchEventsSchema rejects from after to
-- ✅ searchEventsSchema rejects minPrice above maxPrice
-- ✅ searchEventsSchema rejects negative minPrice
-- ✅ searchEventsSchema rejects page 0
-- ✅ searchEventsSchema rejects pageSize over 100
-- ✅ searchEventsSchema rejects non-numeric price
-
-**`apps/api/test/events/event.service.test.ts`**
-
-- ✅ EventService create returns the event with the price in major units
-- ✅ EventService create stores the price in minor units
-- ✅ EventService create rejects a start time in the past with VALIDATION_ERROR on startsAt
-- ✅ EventService create rejects a start time exactly now with VALIDATION_ERROR on startsAt
-- ✅ EventService create rejects a duplicate code with EVENT_CODE_TAKEN naming the code (BR-1)
-- ✅ EventService getById returns an existing event
-- ✅ EventService getById throws NOT_FOUND for an unknown event
-- ✅ EventService update applies a partial update, converting the price
-- ✅ EventService update allows re-sending the event its own code
-- ✅ EventService update rejects another event's code with EVENT_CODE_TAKEN (BR-1)
-- ✅ EventService update rejects moving the event into the past
-- ✅ EventService update throws NOT_FOUND for an unknown event
-- ✅ EventService delete removes the event from view
-- ✅ EventService delete throws NOT_FOUND for an unknown or already deleted event
-- ✅ EventService search returns a page of upcoming events with paging metadata
-- ✅ EventService search returns later pages
-- ✅ EventService search filters prices given in major units
-- ✅ EventService search drops events once their start time has passed
-- ✅ EventService search reports zero pages when nothing matches
-- ✅ EventService.addSeats adds seats and returns the updated event
-- ✅ EventService.addSeats responds NOT_FOUND for an unknown event
-
-**`apps/api/test/events/in-memory-event.repository.test.ts`**
-
-- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode stores an event and returns it with id and timestamps
-- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode returns null for unknown ids and codes
-- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode rejects a duplicate code with EVENT_CODE_TAKEN
-- ✅ InMemoryEventRepository (EventRepository contract) update applies a partial patch and returns the updated event
-- ✅ InMemoryEventRepository (EventRepository contract) update rejects taking another event's code with EVENT_CODE_TAKEN
-- ✅ InMemoryEventRepository (EventRepository contract) update returns null for an unknown id
-- ✅ InMemoryEventRepository (EventRepository contract) softDelete hides the event from findById and search but keeps its code reserved
-- ✅ InMemoryEventRepository (EventRepository contract) softDelete returns false for an unknown or already deleted event, and update ignores it
-- ✅ InMemoryEventRepository (EventRepository contract) search returns only upcoming events, soonest first, with the total
-- ✅ InMemoryEventRepository (EventRepository contract) search matches q against the name, case-insensitively
-- ✅ InMemoryEventRepository (EventRepository contract) search matches venue as a case-insensitive substring
-- ✅ InMemoryEventRepository (EventRepository contract) search filters by exact category
-- ✅ InMemoryEventRepository (EventRepository contract) search filters by an inclusive date range
-- ✅ InMemoryEventRepository (EventRepository contract) search never returns past events, even when "from" is in the past
-- ✅ InMemoryEventRepository (EventRepository contract) search filters by an inclusive price range in minor units
-- ✅ InMemoryEventRepository (EventRepository contract) search combines filters with AND
-- ✅ InMemoryEventRepository (EventRepository contract) search pages with skip/take while total counts every match
-- ✅ InMemoryEventRepository (EventRepository contract) search treats q as plain text, not a pattern
 
 **`apps/api/test/bookings/booking.routes.test.ts`**
 
@@ -484,6 +391,110 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events deleting an event cancels its confirmed bookings only
 - ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events addSeats increases stock for live events only
 
+**`apps/api/test/events/event.routes.test.ts`**
+
+- ✅ Event routes authentication post /api/events responds 401 without a token
+- ✅ Event routes authentication get /api/events responds 401 without a token
+- ✅ Event routes authentication get /api/events/search responds 401 without a token
+- ✅ Event routes authentication get /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes authentication put /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes authentication delete /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes POST /api/events (admin only) creates the event and returns it with a normalised code and major-unit price
+- ✅ Event routes POST /api/events (admin only) responds 403 for a regular user
+- ✅ Event routes POST /api/events (admin only) responds 400 with field errors for an invalid event
+- ✅ Event routes POST /api/events (admin only) responds 400 for an event in the past
+- ✅ Event routes POST /api/events (admin only) responds 409 EVENT_CODE_TAKEN for a duplicate code in any case (BR-1)
+- ✅ Event routes GET /api/events lists upcoming events, soonest first, with paging metadata
+- ✅ Event routes GET /api/events supports page and pageSize
+- ✅ Event routes GET /api/events/search filters by name, category and price range
+- ✅ Event routes GET /api/events/search responds 400 for an impossible range
+- ✅ Event routes GET /api/events/:id returns the event
+- ✅ Event routes GET /api/events/:id responds 404 for 00000000-0000-0000-0000-000000000000
+- ✅ Event routes GET /api/events/:id responds 404 for not-a-uuid
+- ✅ Event routes PUT /api/events/:id (admin only) updates only the fields sent
+- ✅ Event routes PUT /api/events/:id (admin only) responds 403 for a regular user
+- ✅ Event routes PUT /api/events/:id (admin only) responds 400 for an empty update
+- ✅ Event routes PUT /api/events/:id (admin only) responds 409 when taking another event's code (BR-1)
+- ✅ Event routes PUT /api/events/:id (admin only) responds 404 for an unknown event
+- ✅ Event routes DELETE /api/events/:id (admin only) responds 204 and the event is gone
+- ✅ Event routes DELETE /api/events/:id (admin only) responds 403 for a regular user
+- ✅ Event routes DELETE /api/events/:id (admin only) responds 404 for an unknown event
+
+**`apps/api/test/events/event.schemas.test.ts`**
+
+- ✅ createEventSchema normalises a valid event: code upper-cased, text trimmed, category upper-cased, date parsed
+- ✅ createEventSchema rejects code too short
+- ✅ createEventSchema rejects code with spaces
+- ✅ createEventSchema rejects code too long
+- ✅ createEventSchema rejects blank name
+- ✅ createEventSchema rejects blank venue
+- ✅ createEventSchema rejects unknown category
+- ✅ createEventSchema rejects date without timezone
+- ✅ createEventSchema rejects not a date
+- ✅ createEventSchema rejects negative price
+- ✅ createEventSchema rejects price with 3 decimals
+- ✅ createEventSchema rejects price as a string
+- ✅ createEventSchema rejects negative seats
+- ✅ createEventSchema rejects fractional seats
+- ✅ createEventSchema accepts a free event with zero seats left
+- ✅ createEventSchema requires every field
+- ✅ updateEventSchema accepts a partial update and normalises it
+- ✅ updateEventSchema rejects an empty update
+- ✅ updateEventSchema still validates the fields that are sent
+- ✅ searchEventsSchema applies paging defaults when no query is given
+- ✅ searchEventsSchema coerces query-string values and treats empty strings as "not set"
+- ✅ searchEventsSchema rejects from after to
+- ✅ searchEventsSchema rejects minPrice above maxPrice
+- ✅ searchEventsSchema rejects negative minPrice
+- ✅ searchEventsSchema rejects page 0
+- ✅ searchEventsSchema rejects pageSize over 100
+- ✅ searchEventsSchema rejects non-numeric price
+
+**`apps/api/test/events/event.service.test.ts`**
+
+- ✅ EventService create returns the event with the price in major units
+- ✅ EventService create stores the price in minor units
+- ✅ EventService create rejects a start time in the past with VALIDATION_ERROR on startsAt
+- ✅ EventService create rejects a start time exactly now with VALIDATION_ERROR on startsAt
+- ✅ EventService create rejects a duplicate code with EVENT_CODE_TAKEN naming the code (BR-1)
+- ✅ EventService getById returns an existing event
+- ✅ EventService getById throws NOT_FOUND for an unknown event
+- ✅ EventService update applies a partial update, converting the price
+- ✅ EventService update allows re-sending the event its own code
+- ✅ EventService update rejects another event's code with EVENT_CODE_TAKEN (BR-1)
+- ✅ EventService update rejects moving the event into the past
+- ✅ EventService update throws NOT_FOUND for an unknown event
+- ✅ EventService delete removes the event from view
+- ✅ EventService delete throws NOT_FOUND for an unknown or already deleted event
+- ✅ EventService search returns a page of upcoming events with paging metadata
+- ✅ EventService search returns later pages
+- ✅ EventService search filters prices given in major units
+- ✅ EventService search drops events once their start time has passed
+- ✅ EventService search reports zero pages when nothing matches
+- ✅ EventService.addSeats adds seats and returns the updated event
+- ✅ EventService.addSeats responds NOT_FOUND for an unknown event
+
+**`apps/api/test/events/in-memory-event.repository.test.ts`**
+
+- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode stores an event and returns it with id and timestamps
+- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode returns null for unknown ids and codes
+- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode rejects a duplicate code with EVENT_CODE_TAKEN
+- ✅ InMemoryEventRepository (EventRepository contract) update applies a partial patch and returns the updated event
+- ✅ InMemoryEventRepository (EventRepository contract) update rejects taking another event's code with EVENT_CODE_TAKEN
+- ✅ InMemoryEventRepository (EventRepository contract) update returns null for an unknown id
+- ✅ InMemoryEventRepository (EventRepository contract) softDelete hides the event from findById and search but keeps its code reserved
+- ✅ InMemoryEventRepository (EventRepository contract) softDelete returns false for an unknown or already deleted event, and update ignores it
+- ✅ InMemoryEventRepository (EventRepository contract) search returns only upcoming events, soonest first, with the total
+- ✅ InMemoryEventRepository (EventRepository contract) search matches q against the name, case-insensitively
+- ✅ InMemoryEventRepository (EventRepository contract) search matches venue as a case-insensitive substring
+- ✅ InMemoryEventRepository (EventRepository contract) search filters by exact category
+- ✅ InMemoryEventRepository (EventRepository contract) search filters by an inclusive date range
+- ✅ InMemoryEventRepository (EventRepository contract) search never returns past events, even when "from" is in the past
+- ✅ InMemoryEventRepository (EventRepository contract) search filters by an inclusive price range in minor units
+- ✅ InMemoryEventRepository (EventRepository contract) search combines filters with AND
+- ✅ InMemoryEventRepository (EventRepository contract) search pages with skip/take while total counts every match
+- ✅ InMemoryEventRepository (EventRepository contract) search treats q as plain text, not a pattern
+
 **`apps/api/test/shared/money.test.ts`**
 
 - ✅ money toMinor(0) is 0
@@ -540,17 +551,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ authentication register enforces the password length rules from the API
 - ✅ authentication logs out from the account menu
 
-**`apps/web/src/features/admin/admin.test.tsx`**
-
-- ✅ admin: manage events lists events in a table
-- ✅ admin: manage events creates an event
-- ✅ admin: manage events validates the form with the API rules before sending
-- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
-- ✅ admin: manage events edits an event, sending only what changed
-- ✅ admin: manage events adds seats to an event
-- ✅ admin: manage events rejects adding zero or fractional seats
-- ✅ admin: manage events deletes an event after confirmation
-
 **`apps/web/src/features/bookings/booking-dialog.test.tsx`**
 
 - ✅ booking dialog books the chosen number of tickets and confirms it
@@ -581,6 +581,17 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ events dashboard shows errors with a retry button
 - ✅ events dashboard pages through results
 - ✅ events dashboard starts again from page 1 when a filter changes
+
+**`apps/web/src/features/admin/admin.test.tsx`**
+
+- ✅ admin: manage events lists events in a table
+- ✅ admin: manage events creates an event
+- ✅ admin: manage events validates the form with the API rules before sending
+- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
+- ✅ admin: manage events edits an event, sending only what changed
+- ✅ admin: manage events adds seats to an event
+- ✅ admin: manage events rejects adding zero or fractional seats
+- ✅ admin: manage events deletes an event after confirmation
 
 ### End-to-end
 
