@@ -12,6 +12,9 @@ import type { BookingService } from './modules/bookings/booking.service.js';
 import { eventsRouter } from './modules/events/event.routes.js';
 import type { EventService } from './modules/events/event.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import type { GeoService } from './modules/locale/geo.service.js';
+import { localeRouter } from './modules/locale/locale.routes.js';
+import type { RatesService } from './modules/locale/rates.service.js';
 import { AppError } from './shared/errors/app-error.js';
 import { logger } from './shared/logger.js';
 import { errorHandler, notFound } from './shared/middleware/error-handler.js';
@@ -22,6 +25,8 @@ export interface AppDependencies {
   authService: AuthService;
   eventService: EventService;
   bookingService: BookingService;
+  geoService: GeoService;
+  ratesService: RatesService;
   tokenService: TokenService;
   corsOrigins: string[];
   /** Per-IP limit for login/register, to slow down password guessing. */
@@ -59,6 +64,8 @@ export function createApp({
   authService,
   eventService,
   bookingService,
+  geoService,
+  ratesService,
   tokenService,
   corsOrigins,
   authRateLimit,
@@ -91,6 +98,7 @@ export function createApp({
   // Booking routes span /api/events/:id/book and /api/bookings, so they mount at /api.
   app.use('/api', bookingsRouter(bookingService, tokenService));
   app.use('/api/events', eventsRouter(eventService, tokenService));
+  app.use('/api', localeRouter(geoService, ratesService));
   if (webDistDir) app.use(webApp(webDistDir));
 
   app.use(notFound);

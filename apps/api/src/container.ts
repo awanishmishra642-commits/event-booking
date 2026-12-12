@@ -6,6 +6,9 @@ import { JwtTokenService } from './modules/auth/jwt-token-service.js';
 import { BookingService } from './modules/bookings/booking.service.js';
 import { PrismaBookingRepository } from './modules/bookings/prisma-booking.repository.js';
 import { EventService } from './modules/events/event.service.js';
+import { GeoService } from './modules/locale/geo.service.js';
+import { IpapiGeoLookup, OpenErApiRates } from './modules/locale/http-adapters.js';
+import { RatesService } from './modules/locale/rates.service.js';
 import { PrismaEventRepository } from './modules/events/prisma-event.repository.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { systemClock } from './shared/clock.js';
@@ -31,6 +34,8 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
 
   const eventService = new EventService(new PrismaEventRepository(db), systemClock);
   const bookingService = new BookingService(new PrismaBookingRepository(db), systemClock);
+  const geoService = new GeoService(new IpapiGeoLookup(), systemClock);
+  const ratesService = new RatesService(new OpenErApiRates(), systemClock);
 
   return {
     db,
@@ -38,6 +43,8 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       authService,
       eventService,
       bookingService,
+      geoService,
+      ratesService,
       tokenService,
       corsOrigins: config.corsOrigins,
       authRateLimit: config.authRateLimit,

@@ -2,6 +2,8 @@ import { createApp, type AppDependencies } from '../../src/app.js';
 import { AuthService } from '../../src/modules/auth/auth.service.js';
 import { BookingService } from '../../src/modules/bookings/booking.service.js';
 import { EventService } from '../../src/modules/events/event.service.js';
+import { GeoService } from '../../src/modules/locale/geo.service.js';
+import { RatesService } from '../../src/modules/locale/rates.service.js';
 import {
   FakePasswordHasher,
   FakeTokenService,
@@ -35,11 +37,23 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   const authService = new AuthService(users, new FakePasswordHasher(), tokens);
   const eventService = new EventService(events, clock);
   const bookingService = new BookingService(bookings, clock);
+  // Offline by default: no visitor is located, and only rupees are offered.
+  const geoService = new GeoService({ lookup: async () => null }, clock);
+  const ratesService = new RatesService(
+    {
+      latest: async () => {
+        throw new Error('offline');
+      },
+    },
+    clock,
+  );
 
   const app = createApp({
     authService,
     eventService,
     bookingService,
+    geoService,
+    ratesService,
     tokenService: tokens,
     corsOrigins: ['http://localhost:5173'],
     authRateLimit: { windowMs: 60_000, limit: 1_000 },
