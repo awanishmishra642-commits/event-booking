@@ -1,0 +1,619 @@
+# Test report
+
+Generated 2026-12-12 06:10 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+
+**✅ 391 of 391 tests passed.** Nothing is skipped.
+
+## Summary
+
+| Suite | What it runs against | Files | Tests | Passed | Failed | Time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 21 | 321 | 321 | 0 | 9 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 6 | 53 | 53 | 0 | 10 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 5 | 17 | 17 | 0 | 44 s |
+
+## Coverage
+
+| App | Lines | Statements | Branches | Functions |
+| --- | ---: | ---: | ---: | ---: |
+| API | 96.3% | 96.0% | 93.5% | 98.2% |
+| Web | 94.3% | 92.2% | 85.4% | 91.5% |
+
+HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
+
+## Business rules → tests
+
+Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in their name, plus tests whose names match the rule. The list is built from the test results, so it cannot drift from the code.
+
+### BR-1: Event codes are unique
+
+11 tests, 11 passing.
+
+- ✅ *API*: PostgreSQL PrismaEventRepository (EventRepository contract) create / findById / findByCode rejects a duplicate code with EVENT_CODE_TAKEN
+- ✅ *API*: PostgreSQL PrismaEventRepository (EventRepository contract) update rejects taking another event's code with EVENT_CODE_TAKEN
+- ✅ *API*: PostgreSQL PrismaEventRepository (EventRepository contract) softDelete hides the event from findById and search but keeps its code reserved
+- ✅ *API*: Event routes POST /api/events (admin only) responds 409 EVENT_CODE_TAKEN for a duplicate code in any case (BR-1)
+- ✅ *API*: Event routes PUT /api/events/:id (admin only) responds 409 when taking another event's code (BR-1)
+- ✅ *API*: EventService create rejects a duplicate code with EVENT_CODE_TAKEN naming the code (BR-1)
+- ✅ *API*: EventService update rejects another event's code with EVENT_CODE_TAKEN (BR-1)
+- ✅ *API*: InMemoryEventRepository (EventRepository contract) create / findById / findByCode rejects a duplicate code with EVENT_CODE_TAKEN
+- ✅ *API*: InMemoryEventRepository (EventRepository contract) update rejects taking another event's code with EVENT_CODE_TAKEN
+- ✅ *API*: InMemoryEventRepository (EventRepository contract) softDelete hides the event from findById and search but keeps its code reserved
+- ✅ *End-to-end*: admin manages events › rejects a duplicate event code on the code field
+
+### BR-2: Ticket count is a whole number ≥ 1 and ≤ available seats; seats unchanged on error
+
+38 tests, 38 passing.
+
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) book can sell the very last seats
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses more tickets than are available and leaves seats unchanged (BR-2)
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) sells exactly the available seats when 30 requests race for 10 seats
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) never sells more than the stock with mixed ticket counts
+- ✅ *API*: loadConfig rejects a rate limit that is not a positive whole number
+- ✅ *API*: createEventSchema rejects fractional seats
+- ✅ *API*: createEventSchema accepts a free event with zero seats left
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=0 and leaves seats unchanged (BR-2)
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=-1 and leaves seats unchanged (BR-2)
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=1.5 and leaves seats unchanged (BR-2)
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets="2" and leaves seats unchanged (BR-2)
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 400 for tickets=null and leaves seats unchanged (BR-2)
+- …and 26 more
+
+### BR-3: Past (started) events cannot be booked
+
+6 tests, 6 passing.
+
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses an event that is already started (BR-3)
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses an event that is starting exactly now (BR-3)
+- ✅ *API*: Booking routes POST /api/events/:id/book responds 409 EVENT_ALREADY_STARTED once the event has started (BR-3)
+- ✅ *API*: BookingService book refuses an event that has started (BR-3)
+- ✅ *API*: InMemoryBookingRepository (BookingRepository contract) book refuses an event that is already started (BR-3)
+- ✅ *API*: InMemoryBookingRepository (BookingRepository contract) book refuses an event that is starting exactly now (BR-3)
+
+### BR-4: A booking keeps user, event, tickets, unit price, total, time and status
+
+4 tests, 4 passing.
+
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) book takes the seats and stores the booking with a price snapshot (BR-4)
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) book keeps the booked price when the event price changes later (BR-4)
+- ✅ *API*: InMemoryBookingRepository (BookingRepository contract) book takes the seats and stores the booking with a price snapshot (BR-4)
+- ✅ *API*: InMemoryBookingRepository (BookingRepository contract) book keeps the booked price when the event price changes later (BR-4)
+
+### BR-5: Only the owner cancels, only before the event starts, never twice
+
+29 tests, 29 passing.
+
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) marks the booking cancelled and returns its seats
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel twice, and seats come back only once
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) returns seats once even when two cancels race
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel once the event has started
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) reports unknown bookings
+- ✅ *API*: Booking routes authentication post /api/bookings/00000000-0000-0000-0000-000000000000/cancel responds 401 without a token
+- ✅ *API*: Booking routes GET /api/bookings/me lists only the caller's bookings with the event and canCancel
+- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) cancels your own booking and returns the seats
+- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 403 for someone else's booking
+- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 when cancelling twice
+- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 after the event has started
+- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for booking 00000000-0000-0000-0000-000000000000
+- …and 17 more
+
+## End-to-end scenarios
+
+| Scenario | Project | Result |
+| --- | --- | --- |
+| accessibility, light theme › login and register pages | desktop | ✅ passed |
+| accessibility, light theme › events, booking dialog and My bookings | desktop | ✅ passed |
+| accessibility, light theme › admin screens | desktop | ✅ passed |
+| accessibility, dark theme › login and register pages | desktop | ✅ passed |
+| accessibility, dark theme › events, booking dialog and My bookings | desktop | ✅ passed |
+| accessibility, dark theme › admin screens | desktop | ✅ passed |
+| admin manages events › creates an event in the form, and customers can find and book it | desktop | ✅ passed |
+| admin manages events › rejects a duplicate event code on the code field | desktop | ✅ passed |
+| admin manages events › edits, adds seats and deletes; deleting cancels customers’ bookings | desktop | ✅ passed |
+| accounts and sessions › a visitor signs up, stays logged in across reloads, and logs out | desktop | ✅ passed |
+| accounts and sessions › after logging in, the user returns to the page they asked for | desktop | ✅ passed |
+| accounts and sessions › a wrong password is refused with a clear message | desktop | ✅ passed |
+| accounts and sessions › regular users cannot open the admin screens | desktop | ✅ passed |
+| booking tickets › book, see it in My bookings, cancel, and the seats come back | desktop | ✅ passed |
+| booking tickets › explains when someone else takes the seats first, without overbooking | desktop | ✅ passed |
+| booking tickets › two people grabbing the last seat at the same moment: exactly one gets it | desktop | ✅ passed |
+| on a phone: bottom tab bar, and booking works in the bottom sheet | mobile | ✅ passed |
+
+## Every test
+
+<details><summary>Show all tests, grouped by suite and file</summary>
+
+### API
+
+**`apps/api/test/integration/prisma-booking.repository.test.ts`**
+
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book takes the seats and stores the booking with a price snapshot (BR-4)
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book can sell the very last seats
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses more tickets than are available and leaves seats unchanged (BR-2)
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses an event that is already started (BR-3)
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses an event that is starting exactly now (BR-3)
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book refuses unknown and deleted events
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book keeps the booked price when the event price changes later (BR-4)
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) sells exactly the available seats when 30 requests race for 10 seats
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) never sells more than the stock with mixed ticket counts
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency replays the original booking for a repeated key and takes seats once
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency creates one booking when the same key is sent concurrently
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency scopes keys per user
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency refuses to reuse a key for a different booking
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) listForUser returns only the user's bookings, newest first, with an event summary
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) listForUser is empty for a user without bookings
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) marks the booking cancelled and returns its seats
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel twice, and seats come back only once
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) returns seats once even when two cancels race
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel once the event has started
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) reports unknown bookings
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) interaction with events deleting an event cancels its confirmed bookings only
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) interaction with events addSeats increases stock for live events only
+
+**`apps/api/test/integration/prisma-event.repository.test.ts`**
+
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) create / findById / findByCode stores an event and returns it with id and timestamps
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) create / findById / findByCode returns null for unknown ids and codes
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) create / findById / findByCode rejects a duplicate code with EVENT_CODE_TAKEN
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) update applies a partial patch and returns the updated event
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) update rejects taking another event's code with EVENT_CODE_TAKEN
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) update returns null for an unknown id
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) softDelete hides the event from findById and search but keeps its code reserved
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) softDelete returns false for an unknown or already deleted event, and update ignores it
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search returns only upcoming events, soonest first, with the total
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search matches q against the name, case-insensitively
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search matches venue as a case-insensitive substring
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search filters by exact category
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search filters by an inclusive date range
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search never returns past events, even when "from" is in the past
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search filters by an inclusive price range in minor units
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search combines filters with AND
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search pages with skip/take while total counts every match
+- ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search treats q as plain text, not a pattern
+
+**`apps/api/test/integration/prisma-user.repository.test.ts`**
+
+- ✅ PrismaUserRepository (PostgreSQL) creates a user and finds it by email and by id
+- ✅ PrismaUserRepository (PostgreSQL) returns null for unknown users
+- ✅ PrismaUserRepository (PostgreSQL) maps the unique-email violation to EMAIL_TAKEN (race-safe duplicate check)
+- ✅ PrismaUserRepository (PostgreSQL) stores ADMIN users created by the seed
+
+**`apps/api/test/app.test.ts`**
+
+- ✅ HTTP app GET /health responds 200 with status ok
+- ✅ HTTP app unknown routes responds 404 with the standard error shape
+- ✅ HTTP app malformed JSON body responds 400 VALIDATION_ERROR instead of crashing
+- ✅ HTTP app request id generates an x-request-id when the client sends none
+- ✅ HTTP app request id echoes the client x-request-id so logs can be correlated
+- ✅ HTTP app request id uses the same id in error bodies as in the header
+- ✅ HTTP app security headers hides the framework and sets helmet defaults
+
+**`apps/api/test/config.test.ts`**
+
+- ✅ loadConfig parses a minimal valid environment and fills in defaults
+- ✅ loadConfig lets the login/register rate limit be tuned per environment
+- ✅ loadConfig rejects a rate limit that is not a positive whole number
+- ✅ loadConfig coerces numeric settings from strings
+- ✅ loadConfig splits a comma-separated CORS_ORIGIN into a trimmed list
+- ✅ loadConfig fails fast when DATABASE_URL is missing, naming the bad variable
+- ✅ loadConfig fails fast when JWT_SECRET is shorter than 32 chars, naming the bad variable
+- ✅ loadConfig fails fast when PORT is not a number, naming the bad variable
+- ✅ loadConfig fails fast when PORT is out of range, naming the bad variable
+- ✅ loadConfig fails fast when JWT_EXPIRES_IN has no unit, naming the bad variable
+- ✅ loadConfig fails fast when NODE_ENV is unknown, naming the bad variable
+- ✅ loadConfig refuses the example JWT secret in production
+
+**`apps/api/test/error-handler.test.ts`**
+
+- ✅ errorHandler maps an AppError to its status, code, message and details
+- ✅ errorHandler handles errors from async handlers (Express 5 promise rejection)
+- ✅ errorHandler hides unexpected errors behind a generic 500
+- ✅ AppError is a real Error with a name, so stack traces and instanceof work
+
+**`apps/api/test/auth/auth.middleware.test.ts`**
+
+- ✅ requireAuth responds 401 when there is no Authorization header
+- ✅ requireAuth responds 401 for a malformed header (Basic dXNlcjpwYXNz)
+- ✅ requireAuth responds 401 for a malformed header (Bearer)
+- ✅ requireAuth responds 401 for a malformed header (Bearer )
+- ✅ requireAuth responds 401 for a malformed header (token:u1:USER)
+- ✅ requireAuth responds 401 when the token is invalid
+- ✅ requireAuth exposes the verified user on req.auth for a valid token
+- ✅ requireAuth accepts the scheme in any case (RFC 7235)
+- ✅ requireRole responds 403 FORBIDDEN for a USER on an admin route
+- ✅ requireRole lets an ADMIN through
+- ✅ requireRole fails closed (401) if a route forgot requireAuth
+
+**`apps/api/test/auth/auth.routes.test.ts`**
+
+- ✅ Auth routes POST /api/auth/register responds 201 with the public user and a token
+- ✅ Auth routes POST /api/auth/register ignores a role sent by the client (no self-promotion to admin)
+- ✅ Auth routes POST /api/auth/register responds 409 EMAIL_TAKEN for a duplicate email
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for missing name, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for blank name, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for invalid email, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password under 8 chars, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password over 72 chars (bcrypt limit), naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for name of the wrong type, naming the field
+- ✅ Auth routes POST /api/auth/login responds 200 with the public user and a token
+- ✅ Auth routes POST /api/auth/login responds 401 with a generic message for a wrong password
+- ✅ Auth routes POST /api/auth/login responds 400 when credentials are missing
+- ✅ Auth routes CORS allows the configured frontend origin
+- ✅ Auth routes CORS does not allow other origins
+- ✅ GET /api/auth/me returns the current user profile for a valid token
+- ✅ GET /api/auth/me responds 401 without a token
+- ✅ GET /api/auth/me responds 401 when the token belongs to a user that no longer exists
+- ✅ auth rate limiting responds 429 RATE_LIMITED once an IP exceeds the auth limit
+- ✅ auth rate limiting does not rate limit the health check
+
+**`apps/api/test/auth/auth.service.test.ts`**
+
+- ✅ AuthService register creates a USER and returns a token plus the public profile
+- ✅ AuthService register stores a hash, never the plain password
+- ✅ AuthService register never exposes the password hash in the result
+- ✅ AuthService register normalises the email (trim + lower-case) so logins are case-insensitive
+- ✅ AuthService register trims the name
+- ✅ AuthService register rejects a duplicate email, whatever its case, with EMAIL_TAKEN
+- ✅ AuthService login returns a token and the public profile for valid credentials
+- ✅ AuthService login accepts the email in any case
+- ✅ AuthService login rejects a wrong password with a generic UNAUTHENTICATED error
+- ✅ AuthService login rejects an unknown email with the very same error (no user enumeration)
+- ✅ AuthService login still checks a password for unknown emails, so response time does not leak existence
+
+**`apps/api/test/auth/bcrypt-password-hasher.test.ts`**
+
+- ✅ BcryptPasswordHasher never returns the plain password
+- ✅ BcryptPasswordHasher salts every hash, so equal passwords give different hashes
+- ✅ BcryptPasswordHasher verifies the correct password and rejects a wrong one
+
+**`apps/api/test/auth/jwt-token-service.test.ts`**
+
+- ✅ JwtTokenService round-trips the user id and role
+- ✅ JwtTokenService accepts a token just before it expires
+- ✅ JwtTokenService rejects an expired token
+- ✅ JwtTokenService rejects a token signed with a different secret
+- ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
+- ✅ JwtTokenService rejects garbage
+- ✅ JwtTokenService rejects a validly signed token with an unknown role
+
+**`apps/api/test/events/event.routes.test.ts`**
+
+- ✅ Event routes authentication post /api/events responds 401 without a token
+- ✅ Event routes authentication get /api/events responds 401 without a token
+- ✅ Event routes authentication get /api/events/search responds 401 without a token
+- ✅ Event routes authentication get /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes authentication put /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes authentication delete /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes POST /api/events (admin only) creates the event and returns it with a normalised code and major-unit price
+- ✅ Event routes POST /api/events (admin only) responds 403 for a regular user
+- ✅ Event routes POST /api/events (admin only) responds 400 with field errors for an invalid event
+- ✅ Event routes POST /api/events (admin only) responds 400 for an event in the past
+- ✅ Event routes POST /api/events (admin only) responds 409 EVENT_CODE_TAKEN for a duplicate code in any case (BR-1)
+- ✅ Event routes GET /api/events lists upcoming events, soonest first, with paging metadata
+- ✅ Event routes GET /api/events supports page and pageSize
+- ✅ Event routes GET /api/events/search filters by name, category and price range
+- ✅ Event routes GET /api/events/search responds 400 for an impossible range
+- ✅ Event routes GET /api/events/:id returns the event
+- ✅ Event routes GET /api/events/:id responds 404 for 00000000-0000-0000-0000-000000000000
+- ✅ Event routes GET /api/events/:id responds 404 for not-a-uuid
+- ✅ Event routes PUT /api/events/:id (admin only) updates only the fields sent
+- ✅ Event routes PUT /api/events/:id (admin only) responds 403 for a regular user
+- ✅ Event routes PUT /api/events/:id (admin only) responds 400 for an empty update
+- ✅ Event routes PUT /api/events/:id (admin only) responds 409 when taking another event's code (BR-1)
+- ✅ Event routes PUT /api/events/:id (admin only) responds 404 for an unknown event
+- ✅ Event routes DELETE /api/events/:id (admin only) responds 204 and the event is gone
+- ✅ Event routes DELETE /api/events/:id (admin only) responds 403 for a regular user
+- ✅ Event routes DELETE /api/events/:id (admin only) responds 404 for an unknown event
+
+**`apps/api/test/events/event.schemas.test.ts`**
+
+- ✅ createEventSchema normalises a valid event: code upper-cased, text trimmed, category upper-cased, date parsed
+- ✅ createEventSchema rejects code too short
+- ✅ createEventSchema rejects code with spaces
+- ✅ createEventSchema rejects code too long
+- ✅ createEventSchema rejects blank name
+- ✅ createEventSchema rejects blank venue
+- ✅ createEventSchema rejects unknown category
+- ✅ createEventSchema rejects date without timezone
+- ✅ createEventSchema rejects not a date
+- ✅ createEventSchema rejects negative price
+- ✅ createEventSchema rejects price with 3 decimals
+- ✅ createEventSchema rejects price as a string
+- ✅ createEventSchema rejects negative seats
+- ✅ createEventSchema rejects fractional seats
+- ✅ createEventSchema accepts a free event with zero seats left
+- ✅ createEventSchema requires every field
+- ✅ updateEventSchema accepts a partial update and normalises it
+- ✅ updateEventSchema rejects an empty update
+- ✅ updateEventSchema still validates the fields that are sent
+- ✅ searchEventsSchema applies paging defaults when no query is given
+- ✅ searchEventsSchema coerces query-string values and treats empty strings as "not set"
+- ✅ searchEventsSchema rejects from after to
+- ✅ searchEventsSchema rejects minPrice above maxPrice
+- ✅ searchEventsSchema rejects negative minPrice
+- ✅ searchEventsSchema rejects page 0
+- ✅ searchEventsSchema rejects pageSize over 100
+- ✅ searchEventsSchema rejects non-numeric price
+
+**`apps/api/test/events/event.service.test.ts`**
+
+- ✅ EventService create returns the event with the price in major units
+- ✅ EventService create stores the price in minor units
+- ✅ EventService create rejects a start time in the past with VALIDATION_ERROR on startsAt
+- ✅ EventService create rejects a start time exactly now with VALIDATION_ERROR on startsAt
+- ✅ EventService create rejects a duplicate code with EVENT_CODE_TAKEN naming the code (BR-1)
+- ✅ EventService getById returns an existing event
+- ✅ EventService getById throws NOT_FOUND for an unknown event
+- ✅ EventService update applies a partial update, converting the price
+- ✅ EventService update allows re-sending the event its own code
+- ✅ EventService update rejects another event's code with EVENT_CODE_TAKEN (BR-1)
+- ✅ EventService update rejects moving the event into the past
+- ✅ EventService update throws NOT_FOUND for an unknown event
+- ✅ EventService delete removes the event from view
+- ✅ EventService delete throws NOT_FOUND for an unknown or already deleted event
+- ✅ EventService search returns a page of upcoming events with paging metadata
+- ✅ EventService search returns later pages
+- ✅ EventService search filters prices given in major units
+- ✅ EventService search drops events once their start time has passed
+- ✅ EventService search reports zero pages when nothing matches
+- ✅ EventService.addSeats adds seats and returns the updated event
+- ✅ EventService.addSeats responds NOT_FOUND for an unknown event
+
+**`apps/api/test/events/in-memory-event.repository.test.ts`**
+
+- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode stores an event and returns it with id and timestamps
+- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode returns null for unknown ids and codes
+- ✅ InMemoryEventRepository (EventRepository contract) create / findById / findByCode rejects a duplicate code with EVENT_CODE_TAKEN
+- ✅ InMemoryEventRepository (EventRepository contract) update applies a partial patch and returns the updated event
+- ✅ InMemoryEventRepository (EventRepository contract) update rejects taking another event's code with EVENT_CODE_TAKEN
+- ✅ InMemoryEventRepository (EventRepository contract) update returns null for an unknown id
+- ✅ InMemoryEventRepository (EventRepository contract) softDelete hides the event from findById and search but keeps its code reserved
+- ✅ InMemoryEventRepository (EventRepository contract) softDelete returns false for an unknown or already deleted event, and update ignores it
+- ✅ InMemoryEventRepository (EventRepository contract) search returns only upcoming events, soonest first, with the total
+- ✅ InMemoryEventRepository (EventRepository contract) search matches q against the name, case-insensitively
+- ✅ InMemoryEventRepository (EventRepository contract) search matches venue as a case-insensitive substring
+- ✅ InMemoryEventRepository (EventRepository contract) search filters by exact category
+- ✅ InMemoryEventRepository (EventRepository contract) search filters by an inclusive date range
+- ✅ InMemoryEventRepository (EventRepository contract) search never returns past events, even when "from" is in the past
+- ✅ InMemoryEventRepository (EventRepository contract) search filters by an inclusive price range in minor units
+- ✅ InMemoryEventRepository (EventRepository contract) search combines filters with AND
+- ✅ InMemoryEventRepository (EventRepository contract) search pages with skip/take while total counts every match
+- ✅ InMemoryEventRepository (EventRepository contract) search treats q as plain text, not a pattern
+
+**`apps/api/test/bookings/booking.routes.test.ts`**
+
+- ✅ Booking routes authentication post /api/events/00000000-0000-0000-0000-000000000000/book responds 401 without a token
+- ✅ Booking routes authentication post /api/events/00000000-0000-0000-0000-000000000000/add-seats responds 401 without a token
+- ✅ Booking routes authentication get /api/bookings/me responds 401 without a token
+- ✅ Booking routes authentication post /api/bookings/00000000-0000-0000-0000-000000000000/cancel responds 401 without a token
+- ✅ Booking routes POST /api/events/:id/book responds 201 with the booking and takes the seats
+- ✅ Booking routes POST /api/events/:id/book responds 400 for tickets=0 and leaves seats unchanged (BR-2)
+- ✅ Booking routes POST /api/events/:id/book responds 400 for tickets=-1 and leaves seats unchanged (BR-2)
+- ✅ Booking routes POST /api/events/:id/book responds 400 for tickets=1.5 and leaves seats unchanged (BR-2)
+- ✅ Booking routes POST /api/events/:id/book responds 400 for tickets="2" and leaves seats unchanged (BR-2)
+- ✅ Booking routes POST /api/events/:id/book responds 400 for tickets=null and leaves seats unchanged (BR-2)
+- ✅ Booking routes POST /api/events/:id/book responds 409 INSUFFICIENT_SEATS for more than available, seats unchanged (BR-2)
+- ✅ Booking routes POST /api/events/:id/book responds 409 EVENT_ALREADY_STARTED once the event has started (BR-3)
+- ✅ Booking routes POST /api/events/:id/book responds 404 for event 00000000-0000-0000-0000-000000000000
+- ✅ Booking routes POST /api/events/:id/book responds 404 for event not-a-uuid
+- ✅ Booking routes POST /api/events/:id/book Idempotency-Key replays the first booking with 200 and Idempotent-Replayed
+- ✅ Booking routes POST /api/events/:id/book Idempotency-Key responds 400 for a malformed key
+- ✅ Booking routes POST /api/events/:id/book Idempotency-Key responds 422 when a key is reused for a different booking
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) adds seats and returns the updated event
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) responds 403 for a regular user
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) responds 400 for seats=0
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) responds 400 for seats=-3
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) responds 400 for seats=2.5
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) responds 400 for seats="50"
+- ✅ Booking routes POST /api/events/:id/add-seats (admin only) responds 404 for an unknown event
+- ✅ Booking routes GET /api/bookings/me lists only the caller's bookings with the event and canCancel
+- ✅ Booking routes GET /api/bookings/me shows bookings of a deleted event as cancelled
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) cancels your own booking and returns the seats
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 403 for someone else's booking
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 when cancelling twice
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 after the event has started
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for booking 00000000-0000-0000-0000-000000000000
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for booking not-a-uuid
+
+**`apps/api/test/bookings/booking.schemas.test.ts`**
+
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) accepts 1 tickets
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) accepts 2 tickets
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) accepts 500 tickets
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects zero
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects negative
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects fractional
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects a numeric string
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects null
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects NaN
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects Infinity
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) rejects missing
+- ✅ bookTicketsSchema (BR-2: whole number, at least 1) explains the rule in the error message
+- ✅ addSeatsSchema accepts a positive whole number of seats
+- ✅ addSeatsSchema rejects 0
+- ✅ addSeatsSchema rejects -5
+- ✅ addSeatsSchema rejects 1.5
+- ✅ addSeatsSchema rejects 50
+- ✅ addSeatsSchema rejects null
+- ✅ idempotencyKeySchema is optional
+- ✅ idempotencyKeySchema accepts a UUID or other short token
+- ✅ idempotencyKeySchema rejects ""
+- ✅ idempotencyKeySchema rejects "has spaces"
+- ✅ idempotencyKeySchema rejects "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+- ✅ idempotencyKeySchema rejects "semi;colon"
+
+**`apps/api/test/bookings/booking.service.test.ts`**
+
+- ✅ BookingService book returns the booking with prices in major units
+- ✅ BookingService book explains how many seats are left when asking for too many (BR-2)
+- ✅ BookingService book says "sold out" when no seats are left
+- ✅ BookingService book refuses an event that has started (BR-3)
+- ✅ BookingService book responds NOT_FOUND for an unknown event
+- ✅ BookingService book replays a request with the same idempotency key
+- ✅ BookingService book rejects an idempotency key reused for a different booking with 422
+- ✅ BookingService listMine shows each booking with its event and whether it can still be cancelled
+- ✅ BookingService listMine marks confirmed bookings as not cancellable once the event has started
+- ✅ BookingService cancel (BR-5) cancels your own booking before the event starts
+- ✅ BookingService cancel (BR-5) forbids cancelling someone else's booking
+- ✅ BookingService cancel (BR-5) refuses to cancel twice
+- ✅ BookingService cancel (BR-5) refuses once the event has started
+- ✅ BookingService cancel (BR-5) responds NOT_FOUND for an unknown booking
+
+**`apps/api/test/bookings/in-memory-booking.repository.test.ts`**
+
+- ✅ InMemoryBookingRepository (BookingRepository contract) book takes the seats and stores the booking with a price snapshot (BR-4)
+- ✅ InMemoryBookingRepository (BookingRepository contract) book can sell the very last seats
+- ✅ InMemoryBookingRepository (BookingRepository contract) book refuses more tickets than are available and leaves seats unchanged (BR-2)
+- ✅ InMemoryBookingRepository (BookingRepository contract) book refuses an event that is already started (BR-3)
+- ✅ InMemoryBookingRepository (BookingRepository contract) book refuses an event that is starting exactly now (BR-3)
+- ✅ InMemoryBookingRepository (BookingRepository contract) book refuses unknown and deleted events
+- ✅ InMemoryBookingRepository (BookingRepository contract) book keeps the booked price when the event price changes later (BR-4)
+- ✅ InMemoryBookingRepository (BookingRepository contract) concurrency (no overbooking) sells exactly the available seats when 30 requests race for 10 seats
+- ✅ InMemoryBookingRepository (BookingRepository contract) concurrency (no overbooking) never sells more than the stock with mixed ticket counts
+- ✅ InMemoryBookingRepository (BookingRepository contract) idempotency replays the original booking for a repeated key and takes seats once
+- ✅ InMemoryBookingRepository (BookingRepository contract) idempotency creates one booking when the same key is sent concurrently
+- ✅ InMemoryBookingRepository (BookingRepository contract) idempotency scopes keys per user
+- ✅ InMemoryBookingRepository (BookingRepository contract) idempotency refuses to reuse a key for a different booking
+- ✅ InMemoryBookingRepository (BookingRepository contract) listForUser returns only the user's bookings, newest first, with an event summary
+- ✅ InMemoryBookingRepository (BookingRepository contract) listForUser is empty for a user without bookings
+- ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) marks the booking cancelled and returns its seats
+- ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel twice, and seats come back only once
+- ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) returns seats once even when two cancels race
+- ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel once the event has started
+- ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) reports unknown bookings
+- ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events deleting an event cancels its confirmed bookings only
+- ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events addSeats increases stock for live events only
+
+**`apps/api/test/shared/money.test.ts`**
+
+- ✅ money toMinor(0) is 0
+- ✅ money toMinor(1) is 100
+- ✅ money toMinor(499.5) is 49950
+- ✅ money toMinor(19.99) is 1999
+- ✅ money toMinor(0.07) is 7
+- ✅ money toMinor(1000000) is 100000000
+- ✅ money fromMinor(1999) is 19.99
+- ✅ money fromMinor(0) is 0
+- ✅ money fromMinor(49950) is 499.5
+- ✅ money toMinor rejects 1.005 (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects 0.001 (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects NaN (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects Infinity (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
+- ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
+
+**`apps/api/test/users/ensure-admin.test.ts`**
+
+- ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
+- ✅ ensureAdmin is idempotent: running it twice keeps one admin
+- ✅ ensureAdmin refuses to silently promote an existing USER with that email
+- ✅ ensureAdmin rejects a weak admin password
+
+### Web
+
+**`apps/web/src/lib/api.test.ts`**
+
+- ✅ api client returns parsed JSON
+- ✅ api client sends the bearer token when logged in, and none when logged out
+- ✅ api client sends JSON bodies and extra headers
+- ✅ api client builds query strings, skipping empty values
+- ✅ api client resolves 204 No Content to undefined
+- ✅ api client turns the API error shape into an ApiError with field errors
+- ✅ api client handles error responses that are not JSON (e.g. a proxy error page)
+- ✅ api client reports network failures as NETWORK_ERROR
+- ✅ api client logs out when an authenticated request is rejected with 401
+- ✅ tokenStore persists the token across reloads via localStorage
+
+**`apps/web/src/features/auth/auth.test.tsx`**
+
+- ✅ authentication route protection sends logged-out visitors to the login page
+- ✅ authentication route protection restores a saved session on reload and shows who is logged in
+- ✅ authentication route protection drops a saved session the server no longer accepts
+- ✅ authentication route protection keeps regular users out of admin pages
+- ✅ authentication route protection lets admins in and shows them the Admin link
+- ✅ authentication route protection sends logged-in users away from the login page
+- ✅ authentication login logs in and returns to the page the user originally asked for
+- ✅ authentication login shows the server message for wrong credentials
+- ✅ authentication login validates in the browser before calling the API
+- ✅ authentication register creates the account, logs in and lands on the events page
+- ✅ authentication register shows a taken email next to the email field
+- ✅ authentication register enforces the password length rules from the API
+- ✅ authentication logs out from the account menu
+
+**`apps/web/src/features/admin/admin.test.tsx`**
+
+- ✅ admin: manage events lists events in a table
+- ✅ admin: manage events creates an event
+- ✅ admin: manage events validates the form with the API rules before sending
+- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
+- ✅ admin: manage events edits an event, sending only what changed
+- ✅ admin: manage events adds seats to an event
+- ✅ admin: manage events rejects adding zero or fractional seats
+- ✅ admin: manage events deletes an event after confirmation
+
+**`apps/web/src/features/bookings/booking-dialog.test.tsx`**
+
+- ✅ booking dialog books the chosen number of tickets and confirms it
+- ✅ booking dialog never offers more tickets than there are seats
+- ✅ booking dialog rejects zero and fractional ticket counts before calling the API
+- ✅ booking dialog explains when someone else took the seats first, and refreshes availability
+- ✅ booking dialog reuses the same Idempotency-Key when retrying after a network failure
+- ✅ booking dialog closes on Escape and returns focus to the Book button
+
+**`apps/web/src/features/bookings/my-bookings.test.tsx`**
+
+- ✅ My bookings lists upcoming bookings separately from past and cancelled ones
+- ✅ My bookings cancels a booking after confirmation
+- ✅ My bookings keeps the booking when the user changes their mind
+- ✅ My bookings shows why a cancellation failed and refreshes the list
+- ✅ My bookings invites the user to browse events when they have no bookings
+
+**`apps/web/src/features/events/events.test.tsx`**
+
+- ✅ events dashboard shows upcoming events as cards with date, venue, price and seats left
+- ✅ events dashboard flags low availability and disables booking when sold out
+- ✅ events dashboard searches as you type and keeps the search in the URL
+- ✅ events dashboard filters by category with toggle chips
+- ✅ events dashboard applies venue, date and price filters
+- ✅ events dashboard restores filters from a shared link
+- ✅ events dashboard says when nothing matches and lets the user clear filters
+- ✅ events dashboard shows a helpful message when there are no upcoming events at all
+- ✅ events dashboard shows errors with a retry button
+- ✅ events dashboard pages through results
+- ✅ events dashboard starts again from page 1 when a filter changes
+
+### End-to-end
+
+**`e2e/tests/accessibility.spec.ts`**
+
+- ✅ accessibility, light theme › login and register pages (desktop)
+- ✅ accessibility, light theme › events, booking dialog and My bookings (desktop)
+- ✅ accessibility, light theme › admin screens (desktop)
+- ✅ accessibility, dark theme › login and register pages (desktop)
+- ✅ accessibility, dark theme › events, booking dialog and My bookings (desktop)
+- ✅ accessibility, dark theme › admin screens (desktop)
+
+**`e2e/tests/admin.spec.ts`**
+
+- ✅ admin manages events › creates an event in the form, and customers can find and book it (desktop)
+- ✅ admin manages events › rejects a duplicate event code on the code field (desktop)
+- ✅ admin manages events › edits, adds seats and deletes; deleting cancels customers’ bookings (desktop)
+
+**`e2e/tests/auth.spec.ts`**
+
+- ✅ accounts and sessions › a visitor signs up, stays logged in across reloads, and logs out (desktop)
+- ✅ accounts and sessions › after logging in, the user returns to the page they asked for (desktop)
+- ✅ accounts and sessions › a wrong password is refused with a clear message (desktop)
+- ✅ accounts and sessions › regular users cannot open the admin screens (desktop)
+
+**`e2e/tests/booking.spec.ts`**
+
+- ✅ booking tickets › book, see it in My bookings, cancel, and the seats come back (desktop)
+- ✅ booking tickets › explains when someone else takes the seats first, without overbooking (desktop)
+- ✅ booking tickets › two people grabbing the last seat at the same moment: exactly one gets it (desktop)
+
+**`e2e/tests/mobile.spec.ts`**
+
+- ✅ on a phone: bottom tab bar, and booking works in the bottom sheet (mobile)
+
+</details>

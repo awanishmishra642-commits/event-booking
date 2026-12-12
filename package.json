@@ -21,7 +21,8 @@
     "db:up": "docker compose up -d db db_test",
     "db:down": "docker compose down",
     "prepare": "husky",
-    "test:e2e": "npm run e2e -w e2e"
+    "test:e2e": "npm run e2e -w e2e",
+    "test:report": "node scripts/test-report.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
