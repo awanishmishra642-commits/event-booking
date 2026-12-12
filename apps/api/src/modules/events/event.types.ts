@@ -11,6 +11,8 @@ export interface EventRecord {
   startsAt: Date;
   priceMinor: number;
   seatsAvailable: number;
+  /** IANA time zone of the venue, e.g. "Asia/Kolkata". */
+  timezone: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +27,8 @@ export interface EventView {
   startsAt: Date;
   price: number;
   seatsAvailable: number;
+  /** IANA time zone of the venue, e.g. "Asia/Kolkata". */
+  timezone: string;
   createdAt: Date;
   updatedAt: Date;
 }

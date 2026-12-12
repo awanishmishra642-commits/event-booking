@@ -18,6 +18,7 @@ const eventFields = {
   startsAt: true,
   priceMinor: true,
   seatsAvailable: true,
+  timezone: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -127,7 +128,7 @@ export class PrismaEventRepository implements EventRepository {
       this.db.$queryRaw<EventRecord[]>`
         SELECT id::text AS id, code, name, venue, category::text AS category,
                starts_at AS "startsAt", price_minor AS "priceMinor",
-               seats_available AS "seatsAvailable",
+               seats_available AS "seatsAvailable", timezone,
                created_at AS "createdAt", updated_at AS "updatedAt"
         FROM events
         WHERE ${where}

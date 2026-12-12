@@ -28,6 +28,7 @@ const eventSummaryFields = {
   venue: true,
   category: true,
   startsAt: true,
+  timezone: true,
 } as const;
 
 /** Bookings queue on one event row's lock under load, so allow them time to wait their turn. */

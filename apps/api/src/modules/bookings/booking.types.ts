@@ -24,6 +24,7 @@ export interface BookingEventSummary {
   venue: string;
   category: EventCategory;
   startsAt: Date;
+  timezone: string;
 }
 
 export interface BookingWithEvent extends BookingRecord {

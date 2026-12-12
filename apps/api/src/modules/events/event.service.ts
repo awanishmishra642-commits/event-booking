@@ -3,7 +3,12 @@ import { AppError } from '../../shared/errors/app-error.js';
 import { fromMinor, toMinor } from '../../shared/money.js';
 import type { EventPatch, EventRepository } from './event.repository.js';
 import type { AddSeatsInput } from '../bookings/booking.schemas.js';
-import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './event.schemas.js';
+import {
+  DEFAULT_TIMEZONE,
+  type CreateEventInput,
+  type SearchEventsQuery,
+  type UpdateEventInput,
+} from './event.schemas.js';
 import type { EventRecord, EventView } from './event.types.js';
 
 export interface Page<T> {
@@ -31,7 +36,13 @@ export class EventService {
     // Friendly early check; the unique index in the repository is the real guarantee.
     if (await this.events.findByCode(input.code)) throw codeTaken(input.code);
 
-    return toEventView(await this.events.create({ ...input, priceMinor: toMinor(price) }));
+    return toEventView(
+      await this.events.create({
+        ...input,
+        timezone: input.timezone ?? DEFAULT_TIMEZONE,
+        priceMinor: toMinor(price),
+      }),
+    );
   }
 
   async getById(id: string): Promise<EventView> {

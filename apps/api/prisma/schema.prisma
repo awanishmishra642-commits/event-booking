@@ -53,6 +53,8 @@ model Event {
   startsAt       DateTime      @map("starts_at") @db.Timestamptz
   priceMinor     Int           @map("price_minor")
   seatsAvailable Int           @map("seats_available")
+  /// IANA time zone of the venue, e.g. "Asia/Kolkata": events show local venue time.
+  timezone       String        @default("Asia/Kolkata")
   deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz

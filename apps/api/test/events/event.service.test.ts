@@ -44,6 +44,7 @@ describe('EventService', () => {
         startsAt: new Date('2030-06-01T19:30:00Z'),
         price: 499.5,
         seatsAvailable: 200,
+        timezone: 'Asia/Kolkata', // the default when none is given
         createdAt: expect.any(Date),
         updatedAt: expect.any(Date),
       });

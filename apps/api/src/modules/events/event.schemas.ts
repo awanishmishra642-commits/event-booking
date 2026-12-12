@@ -25,13 +25,29 @@ const isoDateTime = z.iso
   })
   .transform((value) => new Date(value));
 
+/** Venues default to India, where Stubly's events are. */
+export const DEFAULT_TIMEZONE = 'Asia/Kolkata';
+
+/** An IANA time zone the runtime knows, e.g. "Europe/London". */
+const timezone = z
+  .string()
+  .trim()
+  .refine((zone) => {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: zone });
+      return true;
+    } catch {
+      return false;
+    }
+  }, 'Unknown time zone; use an IANA name like Asia/Kolkata');
+
 const price = z
   .number()
   .min(0, 'Price cannot be negative')
   .max(MAX_PRICE)
   .refine(hasAtMostTwoDecimals, 'Price can have at most 2 decimals');
 
-export const createEventSchema = z.object({
+const eventFields = z.object({
   code: z
     .string()
     .trim()
@@ -43,9 +59,15 @@ export const createEventSchema = z.object({
   startsAt: isoDateTime,
   price,
   seatsAvailable: z.number().int('Seats must be a whole number').min(0).max(MAX_SEATS),
+  timezone,
 });
 
-export const updateEventSchema = createEventSchema
+/** New events default to India time; updates only change the zone when it is sent. */
+export const createEventSchema = eventFields.extend({
+  timezone: timezone.default(DEFAULT_TIMEZONE),
+});
+
+export const updateEventSchema = eventFields
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, 'Provide at least one field to update');
 
@@ -79,6 +101,9 @@ export const searchEventsSchema = z
     },
   );
 
-export type CreateEventInput = z.infer<typeof createEventSchema>;
+/** Validated create input. The time zone may be left out; the service then uses the default. */
+export type CreateEventInput = Omit<z.infer<typeof createEventSchema>, 'timezone'> & {
+  timezone?: string;
+};
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;

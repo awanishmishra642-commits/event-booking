@@ -61,10 +61,13 @@ export class InMemoryBookingRepository implements BookingRepository {
       .filter((b) => b.userId === userId)
       .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime() || b.id.localeCompare(a.id))
       .map((booking) => {
-        const { id, code, name, venue, category, startsAt } = this.store.events.find(
+        const { id, code, name, venue, category, startsAt, timezone } = this.store.events.find(
           (e) => e.id === booking.eventId,
         )!;
-        return { ...strip(booking), event: { id, code, name, venue, category, startsAt } };
+        return {
+          ...strip(booking),
+          event: { id, code, name, venue, category, startsAt, timezone },
+        };
       });
   }
 
