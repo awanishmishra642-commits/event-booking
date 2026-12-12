@@ -1,5 +1,6 @@
+import path from 'node:path';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
@@ -27,6 +28,27 @@ export interface AppDependencies {
   authRateLimit: { windowMs: number; limit: number };
   /** Set in production behind a proxy (Render, Railway) so req.ip is the real client IP. */
   trustProxy?: boolean;
+  /** Built web app folder. When set, this one service also serves the SPA (same origin). */
+  webDistDir?: string;
+}
+
+/**
+ * Serves the built React app. Hashed assets are cached for a year (a new build gives
+ * them new names); index.html is revalidated every time, and answers every other GET
+ * outside /api so client-side routes work on reload.
+ */
+function webApp(distDir: string): Router {
+  const dir = path.resolve(distDir);
+  const router = express.Router();
+  router.use(
+    '/assets',
+    express.static(path.join(dir, 'assets'), { immutable: true, maxAge: '1y' }),
+  );
+  router.use(express.static(dir, { index: false }));
+  router.get(/^\/(?!api\/|api$|assets\/).*/, (_req, res) => {
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(dir, 'index.html'));
+  });
+  return router;
 }
 
 /**
@@ -41,6 +63,7 @@ export function createApp({
   corsOrigins,
   authRateLimit,
   trustProxy = false,
+  webDistDir,
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -68,6 +91,7 @@ export function createApp({
   // Booking routes span /api/events/:id/book and /api/bookings, so they mount at /api.
   app.use('/api', bookingsRouter(bookingService, tokenService));
   app.use('/api/events', eventsRouter(eventService, tokenService));
+  if (webDistDir) app.use(webApp(webDistDir));
 
   app.use(notFound);
   app.use(errorHandler);

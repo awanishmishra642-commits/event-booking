@@ -18,6 +18,8 @@ const envSchema = z
     /** Login/register attempts allowed per IP per window (brute-force protection). */
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
     AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(15),
+    /** Folder of the built web app (apps/web/dist). When set, the API serves the SPA too. */
+    WEB_DIST_DIR: z.string().trim().min(1).optional(),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.JWT_SECRET === EXAMPLE_JWT_SECRET), {
     path: ['JWT_SECRET'],
@@ -33,6 +35,7 @@ export interface Config {
   corsOrigins: string[];
   bcryptRounds: number;
   authRateLimit: { windowMs: number; limit: number };
+  webDistDir?: string;
 }
 
 /**
@@ -63,5 +66,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       windowMs: e.AUTH_RATE_LIMIT_WINDOW_MINUTES * 60_000,
       limit: e.AUTH_RATE_LIMIT_MAX,
     },
+    ...(e.WEB_DIST_DIR && { webDistDir: e.WEB_DIST_DIR }),
   };
 }

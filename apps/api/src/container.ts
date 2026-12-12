@@ -41,6 +41,7 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       corsOrigins: config.corsOrigins,
       authRateLimit: config.authRateLimit,
       trustProxy: config.nodeEnv === 'production',
+      webDistDir: config.webDistDir,
     },
   };
 }
