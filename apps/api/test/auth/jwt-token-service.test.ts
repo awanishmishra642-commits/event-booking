@@ -35,6 +35,23 @@ describe('JwtTokenService', () => {
     await expect(service.verify(token)).resolves.toMatchObject({ userId: 'user-1' });
   });
 
+  it('issues long-lived tokens when the user chooses "remember me"', async () => {
+    const clock = new FixedClock(START);
+    const service = new JwtTokenService({
+      secret: SECRET,
+      expiresIn: '1h',
+      rememberExpiresIn: '30d',
+      clock,
+    });
+    const token = await service.sign({ userId: 'user-1', role: 'USER' }, { remember: true });
+
+    clock.advanceBy({ hours: 29 * 24 });
+    await expect(service.verify(token)).resolves.toMatchObject({ userId: 'user-1' });
+
+    clock.advanceBy({ hours: 2 * 24 });
+    await expectUnauthenticated(service.verify(token));
+  });
+
   it('rejects an expired token', async () => {
     const clock = new FixedClock(START);
     const service = makeService(clock);

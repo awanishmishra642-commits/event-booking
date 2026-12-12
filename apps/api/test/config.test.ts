@@ -16,6 +16,7 @@ describe('loadConfig', () => {
       databaseUrl: validEnv.DATABASE_URL,
       jwtSecret: validEnv.JWT_SECRET,
       jwtExpiresIn: '1h',
+      jwtRememberExpiresIn: '30d',
       corsOrigins: ['http://localhost:5173'],
       bcryptRounds: 12,
       authRateLimit: { windowMs: 15 * 60_000, limit: 20 },

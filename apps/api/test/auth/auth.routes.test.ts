@@ -80,6 +80,24 @@ describe('Auth routes', () => {
       expect(res.body.token).toEqual(expect.any(String));
     });
 
+    it('accepts rememberMe and issues a long-lived token', async () => {
+      const res = await request(ctx.app)
+        .post('/api/auth/login')
+        .send({ email: alice.email, password: alice.password, rememberMe: true });
+
+      expect(res.status).toBe(200);
+      expect(res.body.token).toMatch(/:remember$/);
+    });
+
+    it('rejects a rememberMe that is not true or false', async () => {
+      const res = await request(ctx.app)
+        .post('/api/auth/login')
+        .send({ email: alice.email, password: alice.password, rememberMe: 'yes' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.fields[0].field).toBe('rememberMe');
+    });
+
     it('responds 401 with a generic message for a wrong password', async () => {
       const res = await request(ctx.app)
         .post('/api/auth/login')

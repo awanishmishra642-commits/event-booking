@@ -81,6 +81,14 @@ describe('AuthService', () => {
       expect(JSON.stringify(result)).not.toContain('hashed:');
     });
 
+    it('issues a long-lived token when the user asks to be remembered', async () => {
+      const remembered = await auth.login({ ...alice, rememberMe: true });
+      const normal = await auth.login({ email: alice.email, password: alice.password });
+
+      expect(remembered.token).toBe(`token:${remembered.user.id}:USER:remember`);
+      expect(normal.token).toBe(`token:${normal.user.id}:USER`);
+    });
+
     it('accepts the email in any case', async () => {
       const result = await auth.login({ email: 'ALICE@EXAMPLE.com', password: alice.password });
 
