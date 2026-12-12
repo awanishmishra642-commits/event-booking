@@ -19,7 +19,7 @@ type AuthState =
 interface AuthContextValue {
   status: AuthState['status'];
   user: User | null;
-  login(credentials: { email: string; password: string }): Promise<void>;
+  login(credentials: { email: string; password: string; rememberMe: boolean }): Promise<void>;
   register(details: { name: string; email: string; password: string }): Promise<void>;
   logout(): void;
 }
@@ -63,8 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
-  const startSession = useCallback(({ user, token }: AuthResponse) => {
-    tokenStore.set(token);
+  /** `remember`: keep the login after the browser closes (a 30-day token from the API). */
+  const startSession = useCallback(({ user, token }: AuthResponse, remember: boolean) => {
+    tokenStore.set(token, { remember });
     setState({ status: 'authenticated', user });
   }, []);
 
@@ -73,9 +74,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: state.status,
       user: state.user,
       login: async (credentials) =>
-        startSession(await api.post<AuthResponse>('/api/auth/login', credentials)),
+        startSession(
+          await api.post<AuthResponse>('/api/auth/login', credentials),
+          credentials.rememberMe,
+        ),
+      // A new account starts with a normal session; "remember me" is offered at login.
       register: async (details) =>
-        startSession(await api.post<AuthResponse>('/api/auth/register', details)),
+        startSession(await api.post<AuthResponse>('/api/auth/register', details), false),
       logout: () => tokenStore.set(null),
     }),
     [state, startSession],

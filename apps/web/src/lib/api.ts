@@ -10,14 +10,18 @@ const TOKEN_KEY = 'stubly.token';
 type Listener = (token: string | null) => void;
 const listeners = new Set<Listener>();
 
-/** The access token, persisted so a page reload keeps the user logged in. */
+/**
+ * The access token. Both kinds survive a page reload; a "remember me" token lives in
+ * localStorage (survives closing the browser), a normal one in sessionStorage (does not).
+ */
 export const tokenStore = {
   get(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+    return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
   },
-  set(token: string | null): void {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+  set(token: string | null, { remember = true }: { remember?: boolean } = {}): void {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
     listeners.forEach((listener) => listener(token));
   },
   /** Returns an unsubscribe function. */

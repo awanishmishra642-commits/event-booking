@@ -69,6 +69,7 @@ Open http://localhost:5173. Register a normal account from the sign-up page, or 
 | `TEST_DATABASE_URL`                                     | PostgreSQL for integration tests (wiped by tests)                                     | from `.env.example`     |
 | `JWT_SECRET`                                            | Signs access tokens. Must be changed; the app refuses the example value in production | n/a                     |
 | `JWT_EXPIRES_IN`                                        | Token lifetime                                                                        | `1h`                    |
+| `JWT_REMEMBER_EXPIRES_IN`                               | Token lifetime when the user ticks "Remember me"                                      | `30d`                   |
 | `PORT`                                                  | API port                                                                              | `4000`                  |
 | `CORS_ORIGIN`                                           | Allowed web origins, comma-separated                                                  | `http://localhost:5173` |
 | `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MINUTES` | Login/register attempts per IP per window                                             | `20` per `15` min       |

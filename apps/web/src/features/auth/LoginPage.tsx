@@ -16,7 +16,7 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string>();
   const { register, handleSubmit, setError, formState } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', rememberMe: false },
   });
 
   // On success the GuestOnly guard sends the user on to where they were heading.
@@ -47,6 +47,23 @@ export function LoginPage() {
           error={formState.errors.password?.message}
           {...register('password')}
         />
+        <div className="flex items-start gap-2.5 text-sm">
+          <input
+            id="remember-me"
+            type="checkbox"
+            aria-describedby="remember-me-hint"
+            className="mt-0.5 size-4 cursor-pointer rounded border-line accent-accent"
+            {...register('rememberMe')}
+          />
+          <div>
+            <label htmlFor="remember-me" className="cursor-pointer font-medium">
+              Remember me
+            </label>
+            <p id="remember-me-hint" className="text-muted">
+              Stay logged in for 30 days. Leave it off on shared computers.
+            </p>
+          </div>
+        </div>
         <Button type="submit" loading={formState.isSubmitting} className="w-full">
           Log in
         </Button>
