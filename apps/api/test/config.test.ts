@@ -18,7 +18,24 @@ describe('loadConfig', () => {
       jwtExpiresIn: '1h',
       corsOrigins: ['http://localhost:5173'],
       bcryptRounds: 12,
+      authRateLimit: { windowMs: 15 * 60_000, limit: 20 },
     });
+  });
+
+  it('lets the login/register rate limit be tuned per environment', () => {
+    const config = loadConfig({
+      ...validEnv,
+      AUTH_RATE_LIMIT_MAX: '500',
+      AUTH_RATE_LIMIT_WINDOW_MINUTES: '1',
+    });
+
+    expect(config.authRateLimit).toEqual({ windowMs: 60_000, limit: 500 });
+  });
+
+  it('rejects a rate limit that is not a positive whole number', () => {
+    expect(() => loadConfig({ ...validEnv, AUTH_RATE_LIMIT_MAX: '0' })).toThrow(
+      /AUTH_RATE_LIMIT_MAX/,
+    );
   });
 
   it('coerces numeric settings from strings', () => {
