@@ -47,6 +47,8 @@ export interface CreatedEvent {
 /** An event starting in `daysAhead` days, created by the admin through the API. */
 export async function createEvent(
   overrides: Partial<{
+    code: string;
+    startsAt: string;
     name: string;
     venue: string;
     category: string;
