@@ -37,4 +37,22 @@ describeWithDb('PrismaUserRepository (PostgreSQL)', () => {
 
     expect(admin.role).toBe('ADMIN');
   });
+
+  it('lists users with given roles, by name (the staff list)', async () => {
+    await repo.create(newUser);
+    const zoe = await repo.create({
+      ...newUser,
+      name: 'Zoe',
+      email: 'z@example.com',
+      role: 'SUPPORT',
+    });
+    const ada = await repo.create({
+      ...newUser,
+      name: 'Ada',
+      email: 'a@example.com',
+      role: 'ADMIN',
+    });
+
+    await expect(repo.listByRoles(['ADMIN', 'SUPPORT'])).resolves.toEqual([ada, zoe]);
+  });
 });

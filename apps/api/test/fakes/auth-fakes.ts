@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type {
-  PasswordHasher,
-  SignOptions,
-  TokenPayload,
-  TokenService,
+import {
+  ROLES,
+  type PasswordHasher,
+  type Role,
+  type SignOptions,
+  type TokenPayload,
+  type TokenService,
 } from '../../src/modules/auth/auth.types.js';
 import type {
   NewUser,
@@ -59,9 +61,9 @@ export class FakeTokenService implements TokenService {
 
   async verify(token: string): Promise<TokenPayload> {
     const [prefix, userId, role] = token.split(':');
-    if (prefix !== 'token' || !userId || (role !== 'USER' && role !== 'ADMIN')) {
+    if (prefix !== 'token' || !userId || !ROLES.includes(role as Role)) {
       throw new AppError('UNAUTHENTICATED', 'Invalid or expired token');
     }
-    return { userId, role };
+    return { userId, role: role as Role };
   }
 }

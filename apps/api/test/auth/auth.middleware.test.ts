@@ -16,6 +16,9 @@ function buildApp() {
   app.get('/admin', requireAuth(tokens), requireRole('ADMIN'), (_req, res) => {
     res.json({ ok: true });
   });
+  app.get('/staff', requireAuth(tokens), requireRole('ADMIN', 'SUPPORT'), (_req, res) => {
+    res.json({ ok: true });
+  });
   app.get('/broken', requireRole('ADMIN'), (_req, res) => {
     res.json({ ok: true });
   });
@@ -81,6 +84,23 @@ describe('requireRole', () => {
     const res = await request(app).get('/admin').set('Authorization', 'Bearer token:a1:ADMIN');
 
     expect(res.status).toBe(200);
+  });
+
+  it('accepts any of several roles (staff routes: ADMIN or SUPPORT)', async () => {
+    const as = (role: string) =>
+      request(app).get('/staff').set('Authorization', `Bearer token:x:${role}`);
+
+    expect((await as('SUPPORT')).status).toBe(200);
+    expect((await as('ADMIN')).status).toBe(200);
+    const user = await as('USER');
+    expect(user.status).toBe(403);
+    expect(user.body.error.message).toBe('Requires ADMIN or SUPPORT role');
+  });
+
+  it('keeps SUPPORT out of admin-only routes', async () => {
+    const res = await request(app).get('/admin').set('Authorization', 'Bearer token:s1:SUPPORT');
+
+    expect(res.status).toBe(403);
   });
 
   it('fails closed (401) if a route forgot requireAuth', async () => {
