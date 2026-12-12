@@ -9,6 +9,7 @@ import { TextField } from '../../components/ui/TextField';
 import { useToast } from '../../components/ui/Toaster';
 import { CATEGORY_LABELS } from '../../lib/format';
 import { applyApiError } from '../../lib/form-errors';
+import { COMMON_TIME_ZONES } from '../../lib/timezone';
 import { EVENT_CATEGORIES, type TicketEvent } from '../../lib/types';
 import {
   emptyEventForm,
@@ -19,6 +20,14 @@ import {
   type EventPayload,
 } from './event-form.schema';
 import { useCreateEvent, useUpdateEvent } from './useAdminEvents';
+
+/** The common zones, plus the event's own zone if it is not one of them. */
+function timeZoneOptions(current?: string) {
+  if (!current || COMMON_TIME_ZONES.some((zone) => zone.value === current)) {
+    return COMMON_TIME_ZONES;
+  }
+  return [{ value: current, label: current }, ...COMMON_TIME_ZONES];
+}
 
 /** Create a new event, or edit `event` (only the fields the admin changed are sent). */
 export function EventFormDialog({ event, onClose }: { event?: TicketEvent; onClose: () => void }) {
@@ -38,8 +47,13 @@ export function EventFormDialog({ event, onClose }: { event?: TicketEvent; onClo
     try {
       if (editing) {
         const payload = toPayload(values);
+        const changed = new Set(Object.keys(dirtyFields) as (keyof EventPayload)[]);
+        // The start instant depends on both the typed time and the zone: send them together.
+        if (changed.has('startsAt') || changed.has('timezone')) {
+          changed.add('startsAt').add('timezone');
+        }
         const patch = Object.fromEntries(
-          (Object.keys(dirtyFields) as (keyof EventPayload)[]).map((key) => [key, payload[key]]),
+          [...changed].map((key) => [key, payload[key]]),
         ) as Partial<EventPayload>;
         if (Object.keys(patch).length > 0) {
           await update.mutateAsync(patch);
@@ -95,10 +109,19 @@ export function EventFormDialog({ event, onClose }: { event?: TicketEvent; onClo
           <TextField
             label="Starts at"
             type="datetime-local"
-            className="sm:col-span-2"
             error={errors.startsAt?.message}
             {...register('startsAt')}
           />
+          <SelectField label="Time zone" error={errors.timezone?.message} {...register('timezone')}>
+            {timeZoneOptions(event?.timezone).map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+          <p className="-mt-2 text-xs text-muted sm:col-span-2">
+            Enter the start time as it reads at the venue.
+          </p>
           <TextField
             label="Price"
             type="number"

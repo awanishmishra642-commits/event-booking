@@ -83,7 +83,7 @@ export function BookingDialog({ event, onClose }: { event: TicketEvent; onClose:
           <h2 className="mt-4 text-3xl font-extrabold">You're going!</h2>
           <div className="ticket mx-auto mt-6 rounded-2xl border border-line bg-bg p-5 text-left">
             <p className="font-bold">{event.name}</p>
-            <p className="text-sm text-muted">{formatDateTime(event.startsAt)}</p>
+            <p className="text-sm text-muted">{formatDateTime(event.startsAt, event.timezone)}</p>
             <p className="text-sm text-muted">{event.venue}</p>
             <div className="mt-4 flex items-end justify-between border-t border-dashed border-line pt-3">
               <span className="font-semibold">
@@ -111,7 +111,7 @@ export function BookingDialog({ event, onClose }: { event: TicketEvent; onClose:
           <p className="text-sm font-semibold uppercase tracking-wider text-muted">Book tickets</p>
           <h2 className="mt-1 pr-8 text-2xl font-extrabold">{event.name}</h2>
           <p className="mt-1 text-sm text-muted">
-            {formatDateTime(event.startsAt)} · {event.venue}
+            {formatDateTime(event.startsAt, event.timezone)} · {event.venue}
           </p>
 
           <div className="mt-6 space-y-4">

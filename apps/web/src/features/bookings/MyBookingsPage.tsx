@@ -44,10 +44,10 @@ function BookingRow({
         className={`${CATEGORY_STYLES[booking.event.category].bg} flex size-16 shrink-0 flex-col items-center justify-center rounded-xl text-on-category`}
       >
         <span className="text-[10px] font-bold tracking-widest">
-          {monthShort(booking.event.startsAt)}
+          {monthShort(booking.event.startsAt, booking.event.timezone)}
         </span>
         <span className="font-display text-2xl font-extrabold leading-none">
-          {dayNumber(booking.event.startsAt)}
+          {dayNumber(booking.event.startsAt, booking.event.timezone)}
         </span>
       </div>
       <div className="min-w-0 flex-1 space-y-1">
@@ -61,7 +61,7 @@ function BookingRow({
         </div>
         <p className="flex items-center gap-1.5 text-sm text-muted">
           <CalendarClock aria-hidden className="size-3.5" />
-          {formatDateTime(booking.event.startsAt)}
+          {formatDateTime(booking.event.startsAt, booking.event.timezone)}
         </p>
         <p className="flex items-center gap-1.5 text-sm text-muted">
           <MapPin aria-hidden className="size-3.5" />

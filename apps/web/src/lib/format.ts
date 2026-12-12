@@ -1,3 +1,4 @@
+import { zoneLabel } from './timezone';
 import type { EventCategory } from './types';
 
 /**
@@ -8,23 +9,40 @@ const LOCALE = 'en-US';
 const CURRENCY = 'USD';
 
 const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY });
-const day = new Intl.DateTimeFormat(LOCALE, {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-const time = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
-const month = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
-const dayOfMonth = new Intl.DateTimeFormat(LOCALE, { day: 'numeric' });
+
+/**
+ * Date parts in a given IANA zone (the venue's, for events); without one, the browser's.
+ * A formatter per zone is cached, since Intl formatters are relatively costly to build.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function fmt(options: Intl.DateTimeFormatOptions, timeZone?: string) {
+  const key = JSON.stringify([options, timeZone]);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone });
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
 
 export const formatMoney = (amount: number) => money.format(amount);
 export const formatPrice = (amount: number) => (amount === 0 ? 'Free' : money.format(amount));
-export const formatDay = (iso: string) => day.format(new Date(iso));
-export const formatTime = (iso: string) => time.format(new Date(iso));
-export const formatDateTime = (iso: string) => `${formatDay(iso)} · ${formatTime(iso)}`;
-export const monthShort = (iso: string) => month.format(new Date(iso)).toUpperCase();
-export const dayNumber = (iso: string) => dayOfMonth.format(new Date(iso));
+export const formatDay = (iso: string, timeZone?: string) =>
+  fmt({ weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }, timeZone).format(
+    new Date(iso),
+  );
+export const formatTime = (iso: string, timeZone?: string) =>
+  fmt({ hour: 'numeric', minute: '2-digit' }, timeZone).format(new Date(iso));
+/** "7:30 PM IST": the time in a zone, labelled with that zone. */
+export const formatZonedTime = (iso: string, timeZone: string) =>
+  `${formatTime(iso, timeZone)} ${zoneLabel(new Date(iso), timeZone)}`;
+/** "Fri, Mar 15, 2030 · 7:30 PM IST" (zone label only when a zone is given). */
+export const formatDateTime = (iso: string, timeZone?: string) =>
+  `${formatDay(iso, timeZone)} · ${timeZone ? formatZonedTime(iso, timeZone) : formatTime(iso)}`;
+export const monthShort = (iso: string, timeZone?: string) =>
+  fmt({ month: 'short' }, timeZone).format(new Date(iso)).toUpperCase();
+export const dayNumber = (iso: string, timeZone?: string) =>
+  fmt({ day: 'numeric' }, timeZone).format(new Date(iso));
 
 export const CATEGORY_LABELS: Record<EventCategory, string> = {
   CONCERT: 'Concert',

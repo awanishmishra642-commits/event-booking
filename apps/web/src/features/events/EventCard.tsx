@@ -8,9 +8,12 @@ import {
   formatDay,
   formatPrice,
   formatTime,
+  formatZonedTime,
   monthShort,
 } from '../../lib/format';
+import { sameClock } from '../../lib/timezone';
 import type { TicketEvent } from '../../lib/types';
+import { useViewer } from '../../lib/viewer';
 
 export const LOW_SEATS = 10;
 
@@ -35,6 +38,7 @@ export function EventCard({
   onBook?: (event: TicketEvent) => void;
 }) {
   const titleId = useId();
+  const viewer = useViewer();
   const style = CATEGORY_STYLES[event.category];
   const soldOut = event.seatsAvailable === 0;
   return (
@@ -45,9 +49,11 @@ export function EventCard({
       <div
         className={`${style.bg} flex w-20 shrink-0 flex-col items-center justify-center text-on-category`}
       >
-        <span className="text-xs font-bold tracking-widest">{monthShort(event.startsAt)}</span>
+        <span className="text-xs font-bold tracking-widest">
+          {monthShort(event.startsAt, event.timezone)}
+        </span>
         <span className="font-display text-3xl font-extrabold leading-none">
-          {dayNumber(event.startsAt)}
+          {dayNumber(event.startsAt, event.timezone)}
         </span>
       </div>
       <div aria-hidden className="relative w-0 border-l-2 border-dashed border-line">
@@ -66,8 +72,12 @@ export function EventCard({
         </h2>
         <div className="space-y-1 text-sm text-muted">
           <p>
-            <span>{formatDay(event.startsAt)}</span> · <span>{formatTime(event.startsAt)}</span>
+            <span>{formatDay(event.startsAt, event.timezone)}</span> ·{' '}
+            <span>{formatZonedTime(event.startsAt, event.timezone)}</span>
           </p>
+          {!sameClock(new Date(event.startsAt), event.timezone, viewer.timeZone) && (
+            <p className="text-xs">{formatTime(event.startsAt, viewer.timeZone)} your time</p>
+          )}
           <p className="flex items-center gap-1.5">
             <MapPin aria-hidden className="size-3.5 shrink-0" />
             <span className="truncate">{event.venue}</span>

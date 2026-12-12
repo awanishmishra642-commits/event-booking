@@ -27,6 +27,8 @@ export interface TicketEvent {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+  /** IANA time zone of the venue, e.g. "Asia/Kolkata". */
+  timezone: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +52,6 @@ export interface Booking {
 }
 
 export interface MyBooking extends Booking {
-  event: Pick<TicketEvent, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt'>;
+  event: Pick<TicketEvent, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt' | 'timezone'>;
   canCancel: boolean;
 }

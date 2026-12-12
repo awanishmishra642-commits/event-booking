@@ -103,7 +103,7 @@ export function AdminEventsPage() {
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted">
-                      {formatDateTime(event.startsAt)}
+                      {formatDateTime(event.startsAt, event.timezone)}
                     </td>
                     <td className="px-4 py-3 text-muted">{event.venue}</td>
                     <td className="px-4 py-3 text-right font-semibold">
