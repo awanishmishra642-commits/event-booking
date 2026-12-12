@@ -1,0 +1,17 @@
+# Keep the image small and never copy secrets into it.
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+**/src/generated
+.git
+.github
+.claude
+.husky
+*.pdf
+prompts
+docs
+e2e/playwright-report
+e2e/test-results
