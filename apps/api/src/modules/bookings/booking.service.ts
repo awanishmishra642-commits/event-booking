@@ -59,6 +59,8 @@ function bookingError(outcome: Exclude<BookOutcome, { ok: true }>, requested: nu
           : `Only ${outcome.available} seat${outcome.available === 1 ? '' : 's'} left`,
         { available: outcome.available, requested },
       );
+    case 'SUPPORT_REQUEST_BOOKED':
+      return new AppError('SUPPORT_REQUEST_STATE', 'Tickets were already booked for this request');
     case 'TICKET_LIMIT': {
       const { limit, held } = outcome;
       const remaining = Math.max(0, limit - held);
@@ -122,6 +124,7 @@ export class BookingService {
     customerId: string,
     eventId: string,
     tickets: number,
+    forSupportRequestId?: string,
   ): Promise<BookingView> {
     const outcome = await this.bookings.book({
       userId: customerId,
@@ -129,6 +132,7 @@ export class BookingService {
       tickets,
       now: this.clock.now(),
       bookedById: staffId,
+      forSupportRequestId,
     });
     if (!outcome.ok) throw bookingError(outcome, tickets);
     return toBookingView(outcome.booking);

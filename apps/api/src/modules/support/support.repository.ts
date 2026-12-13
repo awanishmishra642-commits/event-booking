@@ -55,6 +55,8 @@ export interface NewSupportMessage {
 
 export interface SupportRequestUpdate {
   status?: SupportRequestStatus;
+  /** Only change a request that is in one of these statuses (compare-and-set). */
+  from?: SupportRequestStatus[];
   handledById?: string;
   bookingId?: string;
   now: Date;
@@ -71,6 +73,6 @@ export interface SupportRequestRepository {
   list(filter: { status?: SupportRequestStatus }): Promise<SupportRequestWithDetails[]>;
   /** Adds to the conversation and bumps updatedAt. Null when the request does not exist. */
   addMessage(message: NewSupportMessage): Promise<SupportMessage | null>;
-  /** Null when the request does not exist. */
+  /** Null when the request does not exist, or is not in one of `from`. Atomic. */
   update(id: string, change: SupportRequestUpdate): Promise<SupportRequestRecord | null>;
 }

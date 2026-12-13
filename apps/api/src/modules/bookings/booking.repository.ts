@@ -11,11 +11,20 @@ export interface BookRequest {
   maxTicketsPerUser?: number;
   /** Staff member booking on the user's behalf. */
   bookedById?: string;
+  /**
+   * The support request this booking fulfils. The booking is linked to it in the same
+   * transaction, and only if it has no booking yet, so a request is never booked twice.
+   */
+  forSupportRequestId?: string;
 }
 
 export type BookOutcome =
   | { ok: true; booking: BookingRecord; replayed: boolean }
-  | { ok: false; reason: 'EVENT_NOT_FOUND' | 'EVENT_STARTED' | 'IDEMPOTENCY_KEY_REUSED' }
+  | {
+      ok: false;
+      reason:
+        'EVENT_NOT_FOUND' | 'EVENT_STARTED' | 'IDEMPOTENCY_KEY_REUSED' | 'SUPPORT_REQUEST_BOOKED';
+    }
   | { ok: false; reason: 'INSUFFICIENT_SEATS'; available: number }
   | { ok: false; reason: 'TICKET_LIMIT'; limit: number; held: number };
 

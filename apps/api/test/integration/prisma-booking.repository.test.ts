@@ -18,7 +18,15 @@ describeWithDb('PostgreSQL', () => {
     createSupportRequest: async (userId, eventId) =>
       (
         await prisma.supportRequest.create({
-          data: { userId, eventId, kind: 'BULK_BOOKING', tickets: 30, message: 'Group' },
+          data: {
+            userId,
+            eventId,
+            kind: 'BULK_BOOKING',
+            tickets: 30,
+            message: 'Group',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
         })
       ).id,
     supportRequestBookingId: async (id) =>

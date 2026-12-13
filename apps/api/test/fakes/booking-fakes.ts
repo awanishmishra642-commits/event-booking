@@ -23,7 +23,17 @@ export class InMemoryBookingRepository implements BookingRepository {
     idempotencyKey,
     maxTicketsPerUser,
     bookedById,
+    forSupportRequestId,
   }: BookRequest): Promise<BookOutcome> {
+    const supportRequest =
+      forSupportRequestId === undefined
+        ? undefined
+        : this.store.supportRequests.find((r) => r.id === forSupportRequestId);
+    if (forSupportRequestId !== undefined && !supportRequest) {
+      throw new Error(`Support request ${forSupportRequestId} not found`);
+    }
+    if (supportRequest?.bookingId) return { ok: false, reason: 'SUPPORT_REQUEST_BOOKED' };
+
     if (idempotencyKey !== undefined) {
       const existing = this.store.bookings.find(
         (b) => b.userId === userId && b.idempotencyKey === idempotencyKey,
@@ -65,6 +75,10 @@ export class InMemoryBookingRepository implements BookingRepository {
       bookedById: bookedById ?? null,
     };
     this.store.bookings.push(booking);
+    if (supportRequest) {
+      supportRequest.bookingId = booking.id;
+      supportRequest.updatedAt = now;
+    }
     return { ok: true, replayed: false, booking: strip(booking) };
   }
 

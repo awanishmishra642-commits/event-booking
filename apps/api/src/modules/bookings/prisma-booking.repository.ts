@@ -40,7 +40,7 @@ const TX_OPTIONS = { maxWait: 15_000, timeout: 15_000 };
  *
  * Concurrency design: every write that touches an event's seats locks that event row first
  * (the guarded UPDATE in `book`, SELECT ... FOR UPDATE in `cancel`, the UPDATE in event
- * soft-delete). One consistent lock order means no deadlocks, and the guarded UPDATE
+ * soft-delete); a booking for a support request locks that request's row before the event. One consistent lock order means no deadlocks, and the guarded UPDATE
  * (`seats_available >= tickets`) is re-checked by Postgres after any wait, so stock can
  * never be oversold. The CHECK constraint seats_available >= 0 is a last line of defence.
  */
@@ -62,11 +62,26 @@ export class PrismaBookingRepository implements BookingRepository {
   }
 
   private async bookIn(tx: Tx, request: BookRequest): Promise<BookOutcome> {
-    const { userId, eventId, tickets, now, idempotencyKey, maxTicketsPerUser, bookedById } =
-      request;
+    const {
+      userId,
+      eventId,
+      tickets,
+      now,
+      idempotencyKey,
+      maxTicketsPerUser,
+      bookedById,
+      forSupportRequestId,
+    } = request;
     if (idempotencyKey !== undefined) {
       const replayed = await this.replay(tx, request);
       if (replayed) return replayed;
+    }
+    if (forSupportRequestId !== undefined) {
+      // Racing bookings for one request queue on its row; each sees whether one won.
+      const [row] = await tx.$queryRaw<{ booking_id: string | null }[]>`
+        SELECT booking_id FROM support_requests WHERE id = ${forSupportRequestId}::uuid FOR UPDATE`;
+      if (!row) throw new Error(`Support request ${forSupportRequestId} not found`);
+      if (row.booking_id !== null) return { ok: false, reason: 'SUPPORT_REQUEST_BOOKED' };
     }
 
     if (maxTicketsPerUser !== undefined) {
@@ -112,6 +127,12 @@ export class PrismaBookingRepository implements BookingRepository {
       },
       select: bookingFields,
     });
+    if (forSupportRequestId !== undefined) {
+      await tx.supportRequest.update({
+        where: { id: forSupportRequestId },
+        data: { bookingId: booking.id, updatedAt: now },
+      });
+    }
     return { ok: true, replayed: false, booking };
   }
 

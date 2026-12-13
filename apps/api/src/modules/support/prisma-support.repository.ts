@@ -98,9 +98,19 @@ export class PrismaSupportRequestRepository implements SupportRequestRepository 
 
   async update(
     id: string,
-    { status, handledById, bookingId, now }: SupportRequestUpdate,
+    { status, from, handledById, bookingId, now }: SupportRequestUpdate,
   ): Promise<SupportRequestRecord | null> {
     try {
+      if (from) {
+        // One conditional UPDATE: Postgres re-checks the status after any wait for the row,
+        // so of several racing changes from the same status exactly one wins.
+        const { count } = await this.db.supportRequest.updateMany({
+          where: { id, status: { in: from } },
+          data: { status, handledById, bookingId, updatedAt: now },
+        });
+        if (count === 0) return null;
+        return await this.db.supportRequest.findUnique({ where: { id }, select: requestFields });
+      }
       return await this.db.supportRequest.update({
         where: { id },
         data: { status, handledById, bookingId, updatedAt: now },

@@ -82,10 +82,10 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
 
   async update(
     id: string,
-    { status, handledById, bookingId, now }: SupportRequestUpdate,
+    { status, from, handledById, bookingId, now }: SupportRequestUpdate,
   ): Promise<SupportRequestRecord | null> {
     const found = this.store.supportRequests.find((r) => r.id === id);
-    if (!found) return null;
+    if (!found || (from && !from.includes(found.status))) return null;
     if (status !== undefined) found.status = status;
     if (handledById !== undefined) found.handledById = handledById;
     if (bookingId !== undefined) found.bookingId = bookingId;

@@ -324,7 +324,7 @@ describe('/api/support/requests', () => {
       expect(event.body.seatsAvailable).toBe(960);
       const mine = await request(ctx.app).get('/api/support/requests/mine').set(asAlice);
       expect(
-        mine.body[0].messages.filter((m: { body: string }) => m.body.startsWith('Booked')),
+        mine.body.data[0].messages.filter((m: { body: string }) => m.body.startsWith('Booked')),
       ).toHaveLength(1);
     });
 
@@ -351,11 +351,11 @@ describe('/api/support/requests', () => {
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
       const mine = await request(ctx.app).get('/api/support/requests/mine').set(asAlice);
       const winner = results.find((r) => r.status === 200)!.body;
-      expect(mine.body[0].status).toBe(winner.status);
+      expect(mine.body.data[0].status).toBe(winner.status);
       // A losing "no" must not leave its message behind.
-      expect(mine.body[0].messages.some((m: { body: string }) => m.body === 'Still broken')).toBe(
-        winner.status === 'OPEN',
-      );
+      expect(
+        mine.body.data[0].messages.some((m: { body: string }) => m.body === 'Still broken'),
+      ).toBe(winner.status === 'OPEN');
     });
   });
 });

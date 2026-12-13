@@ -85,11 +85,13 @@ export class SupportService {
   async resolve(staffId: string, id: string): Promise<SupportRequestWithDetails> {
     const request = await this.visibleTo({ userId: staffId, staff: true }, id);
     if (request.status !== 'OPEN') throw stateError('Only open requests can be resolved');
-    await this.requests.update(id, {
+    const changed = await this.requests.update(id, {
       status: 'RESOLVED',
+      from: ['OPEN'],
       handledById: staffId,
       now: this.clock.now(),
     });
+    if (!changed) throw stateError('Only open requests can be resolved');
     return this.detail(id);
   }
 
@@ -104,6 +106,13 @@ export class SupportService {
       throw stateError('Feedback is only asked for once support resolves a request');
     }
     const now = this.clock.now();
+    // Change the status first, atomically: of a "yes" and a "no" sent together, one wins.
+    const changed = await this.requests.update(id, {
+      status: resolved ? 'CLOSED' : 'OPEN',
+      from: ['RESOLVED'],
+      now,
+    });
+    if (!changed) throw stateError('Feedback is only asked for once support resolves a request');
     if (!resolved && message) {
       await this.requests.addMessage({
         requestId: id,
@@ -113,7 +122,6 @@ export class SupportService {
         now,
       });
     }
-    await this.requests.update(id, { status: resolved ? 'CLOSED' : 'OPEN', now });
     return this.detail(id);
   }
 
@@ -149,9 +157,11 @@ export class SupportService {
     const event = await this.events.findById(request.eventId);
     if (!event) throw new AppError('NOT_FOUND', 'Event not found');
 
-    const booking = await this.bookings.bookForCustomer(staffId, customer.id, event.id, tickets);
+    // Booking and linking it to the request are one transaction; a racing second booking
+    // for this request fails with SUPPORT_REQUEST_STATE and takes no seats.
+    await this.bookings.bookForCustomer(staffId, customer.id, event.id, tickets, id);
     const now = this.clock.now();
-    await this.requests.update(id, { bookingId: booking.id, handledById: staffId, now });
+    await this.requests.update(id, { handledById: staffId, now });
     await this.requests.addMessage({
       requestId: id,
       authorId: staffId,
