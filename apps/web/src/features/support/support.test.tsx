@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server } from '../../../test/msw-server';
 import { admin, alice, anEvent, apiError, meAs, noEvents } from '../../../test/fixtures';
 import { renderApp } from '../../../test/render';
@@ -438,5 +438,95 @@ describe('Booking more than the limit', () => {
     await user.click(await within(dialog).findByRole('link', { name: 'Ask for a group booking' }));
     expect(await screen.findByRole('heading', { name: 'Contact support' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Event')).toHaveValue(gig.id));
+  });
+});
+
+describe('support: long lists and live updates', () => {
+  const page = (rows: SupportRequest[], n: number, totalPages: number) => ({
+    data: rows,
+    meta: { page: n, pageSize: 20, total: totalPages * 20, totalPages },
+  });
+
+  it('pages the inbox', async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      meAs(sam),
+      noEvents,
+      http.get('/api/support/requests', ({ request }) => {
+        const n = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        asked.push(new URL(request.url).searchParams.get('page'));
+        return HttpResponse.json(
+          page([aRequest({ message: n === 1 ? 'First page ask' : 'Second page ask' })], n, 2),
+        );
+      }),
+    );
+    const { user } = renderApp('/support/inbox', { token: 't' });
+
+    expect(await screen.findByText('First page ask')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(await screen.findByText('Second page ask')).toBeInTheDocument();
+    expect(asked).toContain('2');
+  });
+
+  it("pages a customer's own requests", async () => {
+    server.use(
+      meAs(alice),
+      noEvents,
+      http.get('/api/events', () =>
+        HttpResponse.json({ data: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } }),
+      ),
+      http.get('/api/support/requests/mine', ({ request }) => {
+        const n = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        return HttpResponse.json(page([aRequest({ message: `Ask on page ${n}` })], n, 3));
+      }),
+    );
+    const { user } = renderApp('/support', { token: 't' });
+
+    expect(await screen.findByText('Ask on page 1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByText('Ask on page 2')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
+  });
+
+  it('refreshes the inbox by itself, so new messages appear without reloading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let message = 'Before';
+      server.use(
+        meAs(sam),
+        noEvents,
+        http.get('/api/support/requests', () =>
+          HttpResponse.json(page([aRequest({ message })], 1, 1)),
+        ),
+      );
+      renderApp('/support/inbox', { token: 't' });
+      expect(await screen.findByText('Before')).toBeInTheDocument();
+
+      message = 'After';
+      await vi.advanceTimersByTimeAsync(15_000);
+
+      expect(await screen.findByText('After')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("warns staff when the tickets would go to someone else's account", async () => {
+    server.use(
+      meAs(sam),
+      noEvents,
+      http.get('/api/support/requests', () =>
+        HttpResponse.json(page([aRequest({ contactEmail: 'team@example.com' })], 1, 1)),
+      ),
+    );
+    const { user } = renderApp('/support/inbox', { token: 't' });
+
+    const panel = await screen.findByRole('form', { name: 'Book tickets' });
+    expect(within(panel).getByText(/Not Alice Rao's own account/)).toBeInTheDocument();
+    await user.clear(within(panel).getByLabelText('Book on account'));
+    await user.type(within(panel).getByLabelText('Book on account'), 'alice@example.com');
+    expect(within(panel).queryByText(/own account/)).not.toBeInTheDocument();
   });
 });

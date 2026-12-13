@@ -405,6 +405,24 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
 
       it('is empty for a user without bookings', async () => {
         await expect(bookings.listForUser(alice)).resolves.toEqual([]);
+        expect(await bookings.countForUser(alice)).toBe(0);
+      });
+
+      it("pages a user's bookings, newest first, and counts them", async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 50 }));
+        for (let i = 1; i <= 3; i++) {
+          await bookings.book({
+            userId: alice,
+            eventId: event.id,
+            tickets: i,
+            now: minutesAfter(NOW, i),
+          });
+        }
+
+        const page = await bookings.listForUser(alice, { skip: 1, take: 1 });
+
+        expect(page.map((b) => b.tickets)).toEqual([2]);
+        expect(await bookings.countForUser(alice)).toBe(3);
       });
     });
 

@@ -148,3 +148,26 @@ describe('My bookings', () => {
     expect(screen.getByRole('link', { name: 'Browse events' })).toHaveAttribute('href', '/');
   });
 });
+
+describe('my bookings: many of them', () => {
+  it('comes in pages', async () => {
+    const show = anEvent({ name: 'Show' });
+    server.use(
+      meAs(alice),
+      http.get('/api/bookings/me', ({ request }) => {
+        const n = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        const booking = aMyBooking({ ...show, name: `Show ${n}` });
+        return HttpResponse.json({
+          data: [booking],
+          meta: { page: n, pageSize: 20, total: 40, totalPages: 2 },
+        });
+      }),
+    );
+    const { user } = renderApp('/bookings', { token: 't' });
+
+    expect(await screen.findByText('Show 1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByText('Show 2')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  });
+});

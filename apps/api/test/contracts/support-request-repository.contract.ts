@@ -113,6 +113,26 @@ export function supportRequestRepositoryContract(
       expect((await requests.list({})).map((r) => r.id)).toEqual([old.id, recent.id]);
     });
 
+    it("pages the inbox and a customer's requests, and counts them", async () => {
+      const alice = await createUser('Alice');
+      const ids: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        ids.push(
+          (await requests.create({ ...general, message: `#${i}`, userId: alice, now: later(i) }))
+            .id,
+        );
+      }
+
+      const inbox = await requests.list({ status: 'OPEN', skip: 2, take: 2 });
+      expect(inbox.map((r) => r.id)).toEqual([ids[2], ids[3]]);
+      expect(await requests.count({ status: 'OPEN' })).toBe(5);
+      expect(await requests.count({ status: 'CLOSED' })).toBe(0);
+
+      const mine = await requests.listForUser(alice, { skip: 4, take: 2 });
+      expect(mine.map((r) => r.id)).toEqual([ids[0]]); // newest first
+      expect(await requests.countForUser(alice)).toBe(5);
+    });
+
     it('keeps the conversation in order, with who wrote each message', async () => {
       const alice = await createUser('Alice');
       const agent = await createUser('Agent');
