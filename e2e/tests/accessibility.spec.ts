@@ -8,7 +8,15 @@ async function expectNoViolations(page: Page, label: string) {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   const summary = violations.map(
-    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    (v) =>
+      `${v.id} (${v.impact}): ${v.nodes
+        .map((n) => {
+          // For contrast failures, show the colours axe measured.
+          const data = n.any[0]?.data as { fgColor?: string; bgColor?: string } | undefined;
+          const colours = data?.fgColor ? ` [${data.fgColor} on ${data.bgColor}]` : '';
+          return `${n.target.join(' ')}${colours}`;
+        })
+        .join(', ')}`,
   );
   expect(summary, `${label}: accessibility violations`).toEqual([]);
 }
@@ -33,6 +41,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expectNoViolations(page, 'login with errors');
 
       await page.goto('/register');
+      // Wait for the rendered page, as every other check does, before axe measures colours.
+      await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
       await expectNoViolations(page, 'register');
     });
 
