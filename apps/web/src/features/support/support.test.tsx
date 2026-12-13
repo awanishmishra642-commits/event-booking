@@ -101,15 +101,16 @@ function supportApi(initial: SupportRequest[] = []) {
             : current.messages,
         });
       }),
-      http.post('/api/support/requests/:id/book', ({ params }) => {
-        calls.push({ path: 'book', body: null });
+      http.post('/api/support/requests/:id/book', async ({ request, params }) => {
+        const body = (await request.json()) as { tickets: number; email: string };
+        calls.push({ path: 'book', body });
         const current = find(params.id);
         return save({
           ...current,
           bookingId: '66666666-6666-4666-8666-666666666666',
           messages: [
             ...current.messages,
-            aMessage(`Booked 40 tickets for Big Gig on ${current.contactEmail}.`, true),
+            aMessage(`Booked ${body.tickets} tickets for Big Gig on ${body.email}.`, true),
           ],
         });
       }),
@@ -284,7 +285,7 @@ describe('Contact support (customers)', () => {
     const row = within(await screen.findByRole('list', { name: 'Your requests' })).getAllByRole(
       'listitem',
     )[0]!;
-    expect(within(row).getByText(/40 tickets are booked on alice@example.com/)).toBeInTheDocument();
+    expect(within(row).getByText(/Support booked these tickets/)).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'See My bookings' })).toHaveAttribute(
       'href',
       '/bookings',
@@ -333,23 +334,39 @@ describe('Support inbox (staff)', () => {
     expect(await screen.findByText('No open requests. All caught up!')).toBeInTheDocument();
   });
 
-  it('books a group request on the account email in one click', async () => {
+  it('books from a panel prefilled with the tickets and account, which support can adjust', async () => {
     const api = supportApi([aRequest({ contactEmail: 'team@example.com' })]);
     const { user, row } = await openInbox(api);
 
-    expect(within(row).getByText('For team@example.com')).toBeInTheDocument();
-    await user.click(
-      within(row).getByRole('button', { name: 'Book 40 tickets on team@example.com' }),
-    );
+    const panel = within(row).getByRole('form', { name: 'Book tickets' });
+    expect(within(panel).getByLabelText('Tickets to book')).toHaveValue(40);
+    expect(within(panel).getByLabelText('Book on account')).toHaveValue('team@example.com');
+    await user.clear(within(panel).getByLabelText('Tickets to book'));
+    await user.type(within(panel).getByLabelText('Tickets to book'), '42');
+    await user.click(within(panel).getByRole('button', { name: 'Book tickets' }));
 
     expect(
-      await within(row).findByText('Booked 40 tickets for Big Gig on team@example.com.'),
+      await within(row).findByText('Booked 42 tickets for Big Gig on team@example.com.'),
     ).toBeInTheDocument();
-    expect(within(row).queryByRole('button', { name: /^Book 40 tickets/ })).not.toBeInTheDocument();
+    expect(api.calls.at(-1)).toEqual({
+      path: 'book',
+      body: { tickets: 42, email: 'team@example.com' },
+    });
+    expect(within(row).queryByRole('form', { name: 'Book tickets' })).not.toBeInTheDocument();
     expect(within(row).getByText('Tickets booked')).toBeInTheDocument();
   });
 
-  it('shows why a booking failed', async () => {
+  it("prefills the requester's own email when the request names no account", async () => {
+    const { row } = await openInbox(supportApi([aRequest({ contactEmail: null })]));
+
+    expect(
+      within(within(row).getByRole('form', { name: 'Book tickets' })).getByLabelText(
+        'Book on account',
+      ),
+    ).toHaveValue('alice@example.com');
+  });
+
+  it('checks the panel before booking, and shows why a booking failed', async () => {
     const api = supportApi([aRequest({ contactEmail: 'nobody@example.com' })]);
     server.use(
       http.post('/api/support/requests/:id/book', () =>
@@ -360,8 +377,14 @@ describe('Support inbox (staff)', () => {
       ...api,
       handlers: api.handlers.filter((_, i) => i !== 6),
     });
+    const panel = within(row).getByRole('form', { name: 'Book tickets' });
 
-    await user.click(within(row).getByRole('button', { name: /Book 40 tickets/ }));
+    await user.clear(within(panel).getByLabelText('Tickets to book'));
+    await user.click(within(panel).getByRole('button', { name: 'Book tickets' }));
+    expect(await within(panel).findByText('Book at least 1 ticket')).toBeInTheDocument();
+
+    await user.type(within(panel).getByLabelText('Tickets to book'), '40');
+    await user.click(within(panel).getByRole('button', { name: 'Book tickets' }));
     expect(await within(row).findByText('No account uses nobody@example.com.')).toBeInTheDocument();
   });
 
