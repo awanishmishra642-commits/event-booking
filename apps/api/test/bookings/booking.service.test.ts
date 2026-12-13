@@ -157,13 +157,13 @@ describe('BookingService', () => {
       expect((await events.findById(concert.id))?.seatsAvailable).toBe(5);
     });
 
-    it("forbids cancelling someone else's booking", async () => {
+    it("treats someone else's booking as not found, so ids reveal nothing", async () => {
       const { booking } = await service.book(ALICE, concert.id, { tickets: 1 });
 
       await expect(service.cancel(BOB, booking.id)).rejects.toMatchObject({
-        code: 'FORBIDDEN',
-        status: 403,
-        message: 'You can only cancel your own bookings',
+        code: 'NOT_FOUND',
+        status: 404,
+        message: 'Booking not found',
       });
       expect((await events.findById(concert.id))?.seatsAvailable).toBe(4);
     });

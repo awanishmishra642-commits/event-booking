@@ -13,6 +13,19 @@ describe('HTTP app', () => {
       expect(res.headers['content-type']).toMatch(/application\/json/);
       expect(res.body).toEqual({ status: 'ok' });
     });
+
+    it('responds 503 when the database does not answer, so the platform can react', async () => {
+      const { app: down } = buildTestApp({
+        healthCheck: async () => {
+          throw new Error('connection refused');
+        },
+      });
+
+      const res = await request(down).get('/health');
+
+      expect(res.status).toBe(503);
+      expect(res.body).toEqual({ status: 'unavailable', database: 'down' });
+    });
   });
 
   describe('unknown routes', () => {

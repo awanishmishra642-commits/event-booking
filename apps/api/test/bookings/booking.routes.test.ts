@@ -190,12 +190,13 @@ describe('Booking routes', () => {
       expect(await seatsLeft()).toBe(5);
     });
 
-    it("responds 403 for someone else's booking", async () => {
+    it("responds 404 for someone else's booking, the same as for a missing one", async () => {
       const { body: booking } = await book(2);
 
       const res = await cancel(booking.id, AS_OTHER_USER);
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('Booking not found');
       expect(await seatsLeft()).toBe(3);
     });
 
