@@ -25,6 +25,8 @@ export interface UserRepository {
   create(data: NewUser): Promise<UserRecord>;
   /** Users with any of these roles, ordered by name. */
   listByRoles(roles: Role[]): Promise<UserRecord[]>;
+  /** Null when no such user. */
+  setRole(id: string, role: Role): Promise<UserRecord | null>;
 }
 
 export function toPublicUser({ passwordHash: _hidden, ...user }: UserRecord): PublicUser {

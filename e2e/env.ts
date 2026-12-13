@@ -7,7 +7,6 @@ export const E2E = {
   webPort: 5174,
   databaseUrl:
     process.env.E2E_DATABASE_URL ?? 'postgresql://booking:booking@localhost:5433/event_booking_e2e',
-  jwtSecret: 'e2e-only-jwt-secret-not-used-anywhere-else',
   admin: { name: 'E2E Admin', email: 'e2e-admin@example.test', password: 'e2e-Admin-pass-123' },
 } as const;
 

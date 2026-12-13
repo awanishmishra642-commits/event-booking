@@ -5,7 +5,7 @@
 export const ROLES = ['USER', 'ADMIN', 'SUPPORT'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** What we put in (and trust from) an access token. */
+/** Who a session belongs to, and their role right now. */
 export interface TokenPayload {
   userId: string;
   role: Role;
@@ -25,5 +25,10 @@ export interface SignOptions {
 
 export interface TokenService {
   sign(payload: TokenPayload, options?: SignOptions): Promise<string>;
+  /** The session's user and their current role. */
   verify(token: string): Promise<TokenPayload>;
+  /** Ends one session (logout). Unknown tokens are ignored. */
+  revoke(token: string): Promise<void>;
+  /** Ends every session of a user (password reset, staff removed). */
+  revokeAllForUser(userId: string): Promise<void>;
 }

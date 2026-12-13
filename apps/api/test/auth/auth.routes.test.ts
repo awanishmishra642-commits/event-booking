@@ -137,65 +137,6 @@ describe('Auth routes', () => {
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
     });
   });
-});
-
-describe('GET /api/auth/me', () => {
-  it('returns the current user profile for a valid token', async () => {
-    const ctx = buildTestApp();
-    const { body } = await request(ctx.app)
-      .post('/api/auth/register')
-      .send({ name: 'Alice', email: 'alice@example.com', password: 'Sup3r-secret' });
-
-    const res = await request(ctx.app)
-      .get('/api/auth/me')
-      .set('Authorization', `Bearer ${body.token}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ user: body.user });
-  });
-
-  it('responds 401 without a token', async () => {
-    const res = await request(buildTestApp().app).get('/api/auth/me');
-
-    expect(res.status).toBe(401);
-  });
-
-  it('responds 401 when the token belongs to a user that no longer exists', async () => {
-    const res = await request(buildTestApp().app)
-      .get('/api/auth/me')
-      .set('Authorization', 'Bearer token:deleted-user:USER');
-
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHENTICATED');
-  });
-});
-
-describe('auth rate limiting', () => {
-  const credentials = { email: 'alice@example.com', password: 'guess-1234' };
-
-  it('responds 429 RATE_LIMITED once an IP exceeds the auth limit', async () => {
-    const { app } = buildTestApp({ authRateLimit: { windowMs: 60_000, limit: 3 } });
-    for (let i = 0; i < 3; i++) {
-      await request(app).post('/api/auth/login').send(credentials);
-    }
-
-    const res = await request(app).post('/api/auth/login').send(credentials);
-
-    expect(res.status).toBe(429);
-    expect(res.body.error).toEqual({
-      code: 'RATE_LIMITED',
-      message: 'Too many attempts, please try again later',
-    });
-    expect(res.headers['retry-after']).toBeDefined();
-  });
-
-  it('does not rate limit the health check', async () => {
-    const { app } = buildTestApp({ authRateLimit: { windowMs: 60_000, limit: 1 } });
-
-    for (let i = 0; i < 3; i++) {
-      expect((await request(app).get('/health')).status).toBe(200);
-    }
-  });
 
   describe('sessions in an HttpOnly cookie', () => {
     const SITE = 'http://localhost:5173';
@@ -282,5 +223,64 @@ describe('auth rate limiting', () => {
         .send(question);
       expect(bearer.status).toBe(201);
     });
+  });
+});
+
+describe('GET /api/auth/me', () => {
+  it('returns the current user profile for a valid token', async () => {
+    const ctx = buildTestApp();
+    const { body } = await request(ctx.app)
+      .post('/api/auth/register')
+      .send({ name: 'Alice', email: 'alice@example.com', password: 'Sup3r-secret' });
+
+    const res = await request(ctx.app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${body.token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ user: body.user });
+  });
+
+  it('responds 401 without a token', async () => {
+    const res = await request(buildTestApp().app).get('/api/auth/me');
+
+    expect(res.status).toBe(401);
+  });
+
+  it('responds 401 when the token belongs to a user that no longer exists', async () => {
+    const res = await request(buildTestApp().app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer token:deleted-user:USER');
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe('auth rate limiting', () => {
+  const credentials = { email: 'alice@example.com', password: 'guess-1234' };
+
+  it('responds 429 RATE_LIMITED once an IP exceeds the auth limit', async () => {
+    const { app } = buildTestApp({ authRateLimit: { windowMs: 60_000, limit: 3 } });
+    for (let i = 0; i < 3; i++) {
+      await request(app).post('/api/auth/login').send(credentials);
+    }
+
+    const res = await request(app).post('/api/auth/login').send(credentials);
+
+    expect(res.status).toBe(429);
+    expect(res.body.error).toEqual({
+      code: 'RATE_LIMITED',
+      message: 'Too many attempts, please try again later',
+    });
+    expect(res.headers['retry-after']).toBeDefined();
+  });
+
+  it('does not rate limit the health check', async () => {
+    const { app } = buildTestApp({ authRateLimit: { windowMs: 60_000, limit: 1 } });
+
+    for (let i = 0; i < 3; i++) {
+      expect((await request(app).get('/health')).status).toBe(200);
+    }
   });
 });

@@ -35,6 +35,11 @@ export class PrismaUserRepository implements UserRepository {
     }
   }
 
+  async setRole(id: string, role: Role): Promise<UserRecord | null> {
+    const { count } = await this.db.user.updateMany({ where: { id }, data: { role } });
+    return count ? this.findById(id) : null;
+  }
+
   listByRoles(roles: Role[]): Promise<UserRecord[]> {
     return this.db.user.findMany({
       where: { role: { in: roles } },

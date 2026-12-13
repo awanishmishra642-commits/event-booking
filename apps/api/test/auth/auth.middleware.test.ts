@@ -35,7 +35,7 @@ describe('requireAuth', () => {
     expect(res.status).toBe(401);
     expect(res.body.error).toEqual({
       code: 'UNAUTHENTICATED',
-      message: 'Missing or malformed Authorization header',
+      message: 'Please log in',
     });
   });
 

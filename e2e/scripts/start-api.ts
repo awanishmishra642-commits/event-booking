@@ -14,7 +14,6 @@ const env = {
   NODE_ENV: 'test',
   PORT: String(E2E.apiPort),
   DATABASE_URL: E2E.databaseUrl,
-  JWT_SECRET: E2E.jwtSecret,
   CORS_ORIGIN: `http://localhost:${E2E.webPort}`,
   BCRYPT_ROUNDS: '4', // fast hashing: this database is thrown away
   AUTH_RATE_LIMIT_MAX: '1000', // the suite registers many users from one IP

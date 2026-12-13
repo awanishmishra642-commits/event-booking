@@ -4,7 +4,8 @@ import express, { type Express, type Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { authRouter } from './modules/auth/auth.routes.js';
+import { sameOriginWrites } from './modules/auth/auth.middleware.js';
+import { authRouter, type SessionCookieOptions } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
 import type { TokenService } from './modules/auth/auth.types.js';
 import { bookingsRouter } from './modules/bookings/booking.routes.js';
@@ -39,6 +40,8 @@ export interface AppDependencies {
   trustProxy?: boolean;
   /** Built web app folder. When set, this one service also serves the SPA (same origin). */
   webDistDir?: string;
+  /** Session cookie settings; defaults suit local development (not Secure, 30-day remember). */
+  sessionCookie?: SessionCookieOptions;
 }
 
 /**
@@ -76,6 +79,7 @@ export function createApp({
   authRateLimit,
   trustProxy = false,
   webDistDir,
+  sessionCookie = { secure: false, rememberMaxAgeMs: 30 * 86_400_000 },
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -95,11 +99,12 @@ export function createApp({
   app.use(helmet());
   app.use(cors({ origin: corsOrigins }));
   app.use(express.json({ limit: '100kb' }));
+  app.use('/api', sameOriginWrites(corsOrigins));
 
   app.use(healthRouter);
   // Only the credential endpoints are limited; /me is called on every page load.
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
-  app.use('/api/auth', authRouter(authService, tokenService));
+  app.use('/api/auth', authRouter(authService, tokenService, sessionCookie));
   // Booking routes span /api/events/:id/book and /api/bookings, so they mount at /api.
   app.use('/api', bookingsRouter(bookingService, tokenService));
   app.use('/api/events', eventsRouter(eventService, tokenService));

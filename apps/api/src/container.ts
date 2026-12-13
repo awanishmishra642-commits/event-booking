@@ -2,7 +2,8 @@ import type { AppDependencies } from './app.js';
 import type { Config } from './config/env.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { BcryptPasswordHasher } from './modules/auth/bcrypt-password-hasher.js';
-import { JwtTokenService } from './modules/auth/jwt-token-service.js';
+import { PrismaSessionRepository } from './modules/auth/prisma-session.repository.js';
+import { durationMs, SessionTokenService } from './modules/auth/session-token-service.js';
 import { BookingService } from './modules/bookings/booking.service.js';
 import { PrismaBookingRepository } from './modules/bookings/prisma-booking.repository.js';
 import { EventService } from './modules/events/event.service.js';
@@ -22,11 +23,9 @@ import { createPrismaClient, type Database } from './shared/db/prisma.js';
  */
 export function buildContainer(config: Config): { deps: AppDependencies; db: Database } {
   const db = createPrismaClient(config.databaseUrl);
-  const tokenService = new JwtTokenService({
-    secret: config.jwtSecret,
-    expiresIn: config.jwtExpiresIn,
-    rememberExpiresIn: config.jwtRememberExpiresIn,
-    clock: systemClock,
+  const tokenService = new SessionTokenService(new PrismaSessionRepository(db), systemClock, {
+    ttl: config.sessionTtl,
+    rememberTtl: config.sessionRememberTtl,
   });
   const userRepository = new PrismaUserRepository(db);
   const authService = new AuthService(
@@ -62,6 +61,10 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       authRateLimit: config.authRateLimit,
       trustProxy: config.nodeEnv === 'production',
       webDistDir: config.webDistDir,
+      sessionCookie: {
+        secure: config.secureCookies,
+        rememberMaxAgeMs: durationMs(config.sessionRememberTtl),
+      },
     },
   };
 }

@@ -46,6 +46,19 @@ export class AuthService {
     return this.createAccount(input, 'SUPPORT');
   }
 
+  /**
+   * An admin removes a support agent: they become a customer again, and every session
+   * they have ends now (the role is read per request, so this takes effect at once).
+   */
+  async removeSupportAgent(id: string): Promise<void> {
+    const user = await this.users.findById(id);
+    if (!user || user.role !== 'SUPPORT') {
+      throw new AppError('NOT_FOUND', 'Support agent not found');
+    }
+    await this.users.setRole(id, 'USER');
+    await this.tokens.revokeAllForUser(id);
+  }
+
   /** Admins and support staff, for the admin's team list. */
   async listStaff(): Promise<PublicUser[]> {
     return (await this.users.listByRoles(['ADMIN', 'SUPPORT'])).map(toPublicUser);
