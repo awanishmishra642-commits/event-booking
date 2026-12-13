@@ -6,7 +6,7 @@ const card = (page: Page, list: string, text: string) =>
   page.getByRole('list', { name: list }).getByRole('listitem').filter({ hasText: text }).first();
 
 test.describe('support requests', () => {
-  test('a group booking: chat, support books it on the account, resolve, reopen, close', async ({
+  test('a group booking: chat, support books it, adjusted, on the account, resolve, reopen, close', async ({
     browser,
   }) => {
     test.slow(); // a long journey across two browsers
@@ -41,9 +41,12 @@ test.describe('support requests', () => {
     await inbox.getByLabel(`Reply to ${customer.name}`).fill('Front block OK?');
     await inbox.getByRole('button', { name: 'Send reply' }).click();
     await expect(inbox.getByText('Front block OK?')).toBeVisible();
-    await inbox.getByRole('button', { name: `Book 25 tickets on ${customer.email}` }).click();
+    const book = inbox.getByRole('form', { name: 'Book tickets' });
+    await expect(book.getByLabel('Book on account')).toHaveValue(customer.email);
+    await book.getByLabel('Tickets to book').fill('26'); // agreed in the chat
+    await book.getByRole('button', { name: 'Book tickets' }).click();
     await expect(
-      inbox.getByText(`Booked 25 tickets for ${event.name} on ${customer.email}.`),
+      inbox.getByText(`Booked 26 tickets for ${event.name} on ${customer.email}.`),
     ).toBeVisible();
 
     // The customer sees the chat and the booking, which is in their My bookings.

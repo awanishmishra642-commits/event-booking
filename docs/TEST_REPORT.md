@@ -1,23 +1,23 @@
 # Test report
 
-Generated 2026-12-13 12:13 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+Generated 2026-12-13 12:35 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
 
-**✅ 507 of 507 tests passed.** Nothing is skipped.
+**✅ 512 of 512 tests passed.** Nothing is skipped.
 
 ## Summary
 
 | Suite | What it runs against | Files | Tests | Passed | Failed | Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 402 | 402 | 0 | 18 s |
-| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 10 | 84 | 84 | 0 | 15 s |
-| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 21 | 21 | 0 | 76 s |
+| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 406 | 406 | 0 | 11 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 10 | 85 | 85 | 0 | 12 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 21 | 21 | 0 | 58 s |
 
 ## Coverage
 
 | App | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
-| API | 96.3% | 95.6% | 89.9% | 98.8% |
-| Web | 94.7% | 93.2% | 86.8% | 92.0% |
+| API | 96.4% | 95.5% | 89.8% | 98.8% |
+| Web | 94.7% | 93.2% | 86.5% | 91.9% |
 
 HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
 
@@ -120,7 +120,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 | booking tickets › book, see it in My bookings, cancel, and the seats come back | desktop | ✅ passed |
 | booking tickets › explains when someone else takes the seats first, without overbooking | desktop | ✅ passed |
 | booking tickets › two people grabbing the last seat at the same moment: exactly one gets it | desktop | ✅ passed |
-| support requests › a group booking: chat, support books it on the account, resolve, reopen, close | desktop | ✅ passed |
+| support requests › a group booking: chat, support books it, adjusted, on the account, resolve, reopen, close | desktop | ✅ passed |
 | on a phone: bottom tab bar, and booking works in the bottom sheet | mobile | ✅ passed |
 
 ## Every test
@@ -526,6 +526,52 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryEventRepository (EventRepository contract) search pages with skip/take while total counts every match
 - ✅ InMemoryEventRepository (EventRepository contract) search treats q as plain text, not a pattern
 
+**`apps/api/test/users/ensure-admin.test.ts`**
+
+- ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
+- ✅ ensureAdmin is idempotent: running it twice keeps one admin
+- ✅ ensureAdmin refuses to silently promote an existing USER with that email
+- ✅ ensureAdmin rejects a weak admin password
+
+**`apps/api/test/users/staff.routes.test.ts`**
+
+- ✅ /api/admin/staff (admins manage support staff) lets an admin create a support account that can then log in
+- ✅ /api/admin/staff (admins manage support staff) is admin-only
+- ✅ /api/admin/staff (admins manage support staff) validates like registration and rejects a taken email
+- ✅ /api/admin/staff (admins manage support staff) lists admins and support staff, not customers
+
+**`apps/api/test/support/in-memory-support.repository.test.ts`**
+
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) lists by status for staff, oldest first, with who asked
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) keeps the conversation in order, with who wrote each message
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) updates status, handler and the booking made, and reports unknown ids
+
+**`apps/api/test/support/support.routes.test.ts`**
+
+- ✅ /api/support/requests asking lets a customer ask for a bulk booking for an account email
+- ✅ /api/support/requests asking rejects a bulk request with no event
+- ✅ /api/support/requests asking rejects a bulk request with 10 or fewer tickets
+- ✅ /api/support/requests asking rejects a bulk request with a malformed account email
+- ✅ /api/support/requests asking rejects a bulk request with an empty message
+- ✅ /api/support/requests asking accepts a general question without an event, and 404s an unknown event
+- ✅ /api/support/requests asking shows customers only their own requests, and staff an inbox by status
+- ✅ /api/support/requests asking needs a login
+- ✅ /api/support/requests the conversation lets support and the customer write back and forth without closing it
+- ✅ /api/support/requests the conversation keeps other customers out of a conversation, and rejects empty messages
+- ✅ /api/support/requests resolving, feedback and reopening support resolves; the customer confirms and the request closes
+- ✅ /api/support/requests resolving, feedback and reopening the customer says it is not solved: the request reopens with their message
+- ✅ /api/support/requests resolving, feedback and reopening only the author gives feedback, only after it is resolved; only staff resolve
+- ✅ /api/support/requests support books a bulk request books the tickets on the account's email; they show in that customer's bookings
+- ✅ /api/support/requests support books a bulk request without an account email, books on the account of whoever asked
+- ✅ /api/support/requests support books a bulk request lets support change the number of tickets and the account before booking
+- ✅ /api/support/requests support books a bulk request rejects booking with no tickets
+- ✅ /api/support/requests support books a bulk request rejects booking with part of a ticket
+- ✅ /api/support/requests support books a bulk request rejects booking with a malformed email
+- ✅ /api/support/requests support books a bulk request can book for another registered account
+- ✅ /api/support/requests support books a bulk request explains when no account uses the email, or seats run out
+- ✅ /api/support/requests support books a bulk request is for staff, and only for bulk requests
+
 **`apps/api/test/locale/geo.service.test.ts`**
 
 - ✅ GeoService locates a public IP through the lookup service
@@ -579,54 +625,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
 - ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
 
-**`apps/api/test/support/in-memory-support.repository.test.ts`**
-
-- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
-- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) lists by status for staff, oldest first, with who asked
-- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) keeps the conversation in order, with who wrote each message
-- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) updates status, handler and the booking made, and reports unknown ids
-
-**`apps/api/test/support/support.routes.test.ts`**
-
-- ✅ /api/support/requests asking lets a customer ask for a bulk booking for an account email
-- ✅ /api/support/requests asking rejects a bulk request with no event
-- ✅ /api/support/requests asking rejects a bulk request with 10 or fewer tickets
-- ✅ /api/support/requests asking rejects a bulk request with no account email
-- ✅ /api/support/requests asking rejects a bulk request with a malformed account email
-- ✅ /api/support/requests asking rejects a bulk request with an empty message
-- ✅ /api/support/requests asking accepts a general question without an event, and 404s an unknown event
-- ✅ /api/support/requests asking shows customers only their own requests, and staff an inbox by status
-- ✅ /api/support/requests asking needs a login
-- ✅ /api/support/requests the conversation lets support and the customer write back and forth without closing it
-- ✅ /api/support/requests the conversation keeps other customers out of a conversation, and rejects empty messages
-- ✅ /api/support/requests resolving, feedback and reopening support resolves; the customer confirms and the request closes
-- ✅ /api/support/requests resolving, feedback and reopening the customer says it is not solved: the request reopens with their message
-- ✅ /api/support/requests resolving, feedback and reopening only the author gives feedback, only after it is resolved; only staff resolve
-- ✅ /api/support/requests support books a bulk request books the tickets on the account's email; they show in that customer's bookings
-- ✅ /api/support/requests support books a bulk request can book for another registered account
-- ✅ /api/support/requests support books a bulk request explains when no account uses the email, or seats run out
-- ✅ /api/support/requests support books a bulk request is for staff, and only for bulk requests
-
-**`apps/api/test/users/ensure-admin.test.ts`**
-
-- ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
-- ✅ ensureAdmin is idempotent: running it twice keeps one admin
-- ✅ ensureAdmin refuses to silently promote an existing USER with that email
-- ✅ ensureAdmin rejects a weak admin password
-
-**`apps/api/test/users/staff.routes.test.ts`**
-
-- ✅ /api/admin/staff (admins manage support staff) lets an admin create a support account that can then log in
-- ✅ /api/admin/staff (admins manage support staff) is admin-only
-- ✅ /api/admin/staff (admins manage support staff) validates like registration and rejects a taken email
-- ✅ /api/admin/staff (admins manage support staff) lists admins and support staff, not customers
-
 ### Web
-
-**`apps/web/src/hooks/theme.test.ts`**
-
-- ✅ applySavedTheme puts the saved dark theme on <html> before anything renders
-- ✅ applySavedTheme leaves the light theme without the dark class
 
 **`apps/web/src/lib/api.test.ts`**
 
@@ -643,24 +642,27 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ tokenStore keeps a session-only token in sessionStorage, so it ends when the browser closes
 - ✅ tokenStore a remembered login replaces a session one, and vice versa
 
-**`apps/web/src/features/admin/admin.test.tsx`**
+**`apps/web/src/hooks/theme.test.ts`**
 
-- ✅ admin: manage events lists events in a table
-- ✅ admin: manage events creates an event
-- ✅ admin: manage events validates the form with the API rules before sending
-- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
-- ✅ admin: manage events edits an event, sending only what changed
-- ✅ admin: manage events shows and edits the start time in the venue's own time zone
-- ✅ admin: manage events adds seats to an event
-- ✅ admin: manage events rejects adding zero or fractional seats
-- ✅ admin: manage events deletes an event after confirmation
+- ✅ applySavedTheme puts the saved dark theme on <html> before anything renders
+- ✅ applySavedTheme leaves the light theme without the dark class
 
-**`apps/web/src/features/admin/staff.test.tsx`**
+**`apps/web/src/features/bookings/booking-dialog.test.tsx`**
 
-- ✅ admin: support staff is reachable from the admin events page and lists the team with roles
-- ✅ admin: support staff adds a support agent and shows them in the list
-- ✅ admin: support staff checks the form first, and shows a taken email on its field
-- ✅ admin: support staff is for admins only: support agents are sent back to events
+- ✅ booking dialog books the chosen number of tickets and confirms it
+- ✅ booking dialog never offers more tickets than there are seats
+- ✅ booking dialog rejects zero and fractional ticket counts before calling the API
+- ✅ booking dialog explains when someone else took the seats first, and refreshes availability
+- ✅ booking dialog reuses the same Idempotency-Key when retrying after a network failure
+- ✅ booking dialog closes on Escape and returns focus to the Book button
+
+**`apps/web/src/features/bookings/my-bookings.test.tsx`**
+
+- ✅ My bookings lists upcoming bookings separately from past and cancelled ones
+- ✅ My bookings cancels a booking after confirmation
+- ✅ My bookings keeps the booking when the user changes their mind
+- ✅ My bookings shows why a cancellation failed and refreshes the list
+- ✅ My bookings invites the user to browse events when they have no bookings
 
 **`apps/web/src/features/auth/auth.test.tsx`**
 
@@ -703,23 +705,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ events dashboard pages through results
 - ✅ events dashboard starts again from page 1 when a filter changes
 
-**`apps/web/src/features/bookings/booking-dialog.test.tsx`**
-
-- ✅ booking dialog books the chosen number of tickets and confirms it
-- ✅ booking dialog never offers more tickets than there are seats
-- ✅ booking dialog rejects zero and fractional ticket counts before calling the API
-- ✅ booking dialog explains when someone else took the seats first, and refreshes availability
-- ✅ booking dialog reuses the same Idempotency-Key when retrying after a network failure
-- ✅ booking dialog closes on Escape and returns focus to the Book button
-
-**`apps/web/src/features/bookings/my-bookings.test.tsx`**
-
-- ✅ My bookings lists upcoming bookings separately from past and cancelled ones
-- ✅ My bookings cancels a booking after confirmation
-- ✅ My bookings keeps the booking when the user changes their mind
-- ✅ My bookings shows why a cancellation failed and refreshes the list
-- ✅ My bookings invites the user to browse events when they have no bookings
-
 **`apps/web/src/features/support/support.test.tsx`**
 
 - ✅ Contact support (customers) sends a group booking request for an account email and lists it
@@ -732,10 +717,30 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ Contact support (customers) shows when support has booked a group request, with a link to the bookings
 - ✅ Contact support (customers) keeps customers out of the staff inbox
 - ✅ Support inbox (staff) replies without resolving, then resolves separately
-- ✅ Support inbox (staff) books a group request on the account email in one click
-- ✅ Support inbox (staff) shows why a booking failed
+- ✅ Support inbox (staff) books from a panel prefilled with the tickets and account, which support can adjust
+- ✅ Support inbox (staff) prefills the requester's own email when the request names no account
+- ✅ Support inbox (staff) checks the panel before booking, and shows why a booking failed
 - ✅ Support inbox (staff) lists resolved and closed requests on their own tabs; admins use it too
 - ✅ Booking more than the limit offers a group booking request when the 10-ticket limit is hit
+
+**`apps/web/src/features/admin/admin.test.tsx`**
+
+- ✅ admin: manage events lists events in a table
+- ✅ admin: manage events creates an event
+- ✅ admin: manage events validates the form with the API rules before sending
+- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
+- ✅ admin: manage events edits an event, sending only what changed
+- ✅ admin: manage events shows and edits the start time in the venue's own time zone
+- ✅ admin: manage events adds seats to an event
+- ✅ admin: manage events rejects adding zero or fractional seats
+- ✅ admin: manage events deletes an event after confirmation
+
+**`apps/web/src/features/admin/staff.test.tsx`**
+
+- ✅ admin: support staff is reachable from the admin events page and lists the team with roles
+- ✅ admin: support staff adds a support agent and shows them in the list
+- ✅ admin: support staff checks the form first, and shows a taken email on its field
+- ✅ admin: support staff is for admins only: support agents are sent back to events
 
 ### End-to-end
 
@@ -772,7 +777,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 **`e2e/tests/support-requests.spec.ts`**
 
-- ✅ support requests › a group booking: chat, support books it on the account, resolve, reopen, close (desktop)
+- ✅ support requests › a group booking: chat, support books it, adjusted, on the account, resolve, reopen, close (desktop)
 
 **`e2e/tests/mobile.spec.ts`**
 
