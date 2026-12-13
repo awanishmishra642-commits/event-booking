@@ -36,20 +36,48 @@ export function useEventChoices() {
   });
 }
 
-export function useCreateSupportRequest() {
+/** Every support change returns the whole request; refresh the lists that show it. */
+function useSupportMutation<T>(send: (input: T) => Promise<SupportRequest>, alsoBookings = false) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: SupportRequestInput) =>
-      api.post<SupportRequest>('/api/support/requests', input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: supportKey }),
+    mutationFn: send,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: supportKey }),
+        alsoBookings && queryClient.invalidateQueries({ queryKey: ['bookings'] }),
+        alsoBookings && queryClient.invalidateQueries({ queryKey: ['events'] }),
+      ]),
   });
 }
 
-export function useResolveSupportRequest() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, response }: { id: string; response: string }) =>
-      api.patch<SupportRequest>(`/api/support/requests/${id}`, { status: 'RESOLVED', response }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: supportKey }),
-  });
-}
+export const useCreateSupportRequest = () =>
+  useSupportMutation((input: SupportRequestInput) =>
+    api.post<SupportRequest>('/api/support/requests', input),
+  );
+
+export const useSendSupportMessage = () =>
+  useSupportMutation(({ id, body }: { id: string; body: string }) =>
+    api.post<SupportRequest>(`/api/support/requests/${id}/messages`, { body }),
+  );
+
+export const useResolveSupportRequest = () =>
+  useSupportMutation((id: string) =>
+    api.post<SupportRequest>(`/api/support/requests/${id}/resolve`),
+  );
+
+/** The customer's answer to "Did this solve your problem?". */
+export const useSupportFeedback = () =>
+  useSupportMutation(
+    ({ id, resolved, message }: { id: string; resolved: boolean; message?: string }) =>
+      api.post<SupportRequest>(`/api/support/requests/${id}/feedback`, {
+        resolved,
+        ...(message && { message }),
+      }),
+  );
+
+/** Staff book a group request's tickets on the account it names. */
+export const useBookSupportRequest = () =>
+  useSupportMutation(
+    (id: string) => api.post<SupportRequest>(`/api/support/requests/${id}/book`),
+    true,
+  );

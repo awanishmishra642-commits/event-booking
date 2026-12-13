@@ -8,13 +8,49 @@ export interface SupportFormValues {
   kind: 'BULK_BOOKING' | 'GENERAL';
   eventId: string;
   tickets: string;
+  contactEmail: string;
   message: string;
 }
 
 /** What the API takes. A general question sends only kind and message. */
 export type SupportRequestInput =
-  | { kind: 'BULK_BOOKING'; eventId: string; tickets: number; message: string }
+  | {
+      kind: 'BULK_BOOKING';
+      eventId: string;
+      tickets: number;
+      contactEmail: string;
+      message: string;
+    }
   | { kind: 'GENERAL'; message: string };
+
+/** Ready-made starts for common requests; the customer fills in the details. */
+export const SUPPORT_TEMPLATES: {
+  label: string;
+  kind: SupportFormValues['kind'];
+  message: string;
+}[] = [
+  {
+    label: 'Group booking',
+    kind: 'BULK_BOOKING',
+    message:
+      "Hi! We're booking for a group and would like seats together if possible. Group details: ",
+  },
+  {
+    label: 'Change a booking',
+    kind: 'GENERAL',
+    message: "Hi! I'd like to change one of my bookings. What I need changed: ",
+  },
+  {
+    label: 'Refund question',
+    kind: 'GENERAL',
+    message: 'Hi! I have a question about a refund for my booking: ',
+  },
+  {
+    label: 'Accessibility needs',
+    kind: 'GENERAL',
+    message: 'Hi! I need accessible seating or help at the venue. What would help: ',
+  },
+];
 
 const message = z
   .string()
@@ -42,6 +78,11 @@ export const supportFormSchema = z.discriminatedUnion('kind', [
           )
           .max(10_000, 'For more than 10,000 tickets, write to us in a general question'),
       ),
+    contactEmail: z
+      .string()
+      .trim()
+      .min(1, 'Enter the email of the account to book on')
+      .pipe(z.email('Enter a valid email address')),
     message,
   }),
   z.object({ kind: z.literal('GENERAL'), message }),

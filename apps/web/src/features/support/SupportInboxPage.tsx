@@ -1,95 +1,128 @@
-import { Inbox } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { CircleCheck, Inbox } from 'lucide-react';
+import { useState } from 'react';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
+import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/Toaster';
 import type { SupportRequest, SupportRequestStatus } from '../../lib/types';
-import { RequestBody, textAreaClass } from './RequestSummary';
-import { useResolveSupportRequest, useSupportInbox } from './useSupport';
+import { Conversation, MessageBox, RequestHeader } from './RequestSummary';
+import {
+  useBookSupportRequest,
+  useResolveSupportRequest,
+  useSendSupportMessage,
+  useSupportInbox,
+} from './useSupport';
 
-function ReplyForm({ request }: { request: SupportRequest }) {
-  const [reply, setReply] = useState('');
-  const [error, setError] = useState<string>();
+function InboxRequest({ request }: { request: SupportRequest }) {
+  const sendMessage = useSendSupportMessage();
   const resolve = useResolveSupportRequest();
+  const book = useBookSupportRequest();
   const toast = useToast();
-  const fieldId = `reply-${request.id}`;
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const response = reply.trim();
-    if (!response) return setError('Write a reply for the customer');
-    setError(undefined);
-    resolve.mutate(
-      { id: request.id, response },
-      {
-        onSuccess: () => toast(`Request resolved. ${request.user.name} can see your reply.`),
-        onError: (err) => setError(err.message),
-      },
-    );
-  };
+  const [error, setError] = useState<string>();
+  const canBook =
+    request.kind === 'BULK_BOOKING' && !request.bookingId && request.status !== 'CLOSED';
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-2 pt-1">
-      <label htmlFor={fieldId} className="sr-only">
-        Reply to {request.user.name}
-      </label>
-      <textarea
-        id={fieldId}
-        rows={2}
-        value={reply}
-        onChange={(e) => setReply(e.target.value)}
-        placeholder={`Reply to ${request.user.name}…`}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${fieldId}-error` : undefined}
-        className={textAreaClass}
-      />
-      {error && (
-        <p id={`${fieldId}-error`} className="text-sm text-danger">
-          {error}
+    <li className="space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <p className="text-sm">
+        <span className="font-semibold">{request.user.name}</span>{' '}
+        <span className="text-muted">{request.user.email}</span>
+      </p>
+      <RequestHeader request={request} />
+      {request.bookingId && (
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
+          <CircleCheck aria-hidden className="size-4" />
+          Tickets booked
         </p>
       )}
-      <Button type="submit" loading={resolve.isPending} className="py-2">
-        Reply and resolve
-      </Button>
-    </form>
+      <Conversation request={request} viewer="staff" />
+      {error && <Alert>{error}</Alert>}
+      {request.status !== 'CLOSED' && (
+        <MessageBox
+          label={`Reply to ${request.user.name}`}
+          button="Send reply"
+          sending={sendMessage.isPending}
+          onSend={(body) => sendMessage.mutateAsync({ id: request.id, body })}
+        />
+      )}
+      {(canBook || request.status === 'OPEN') && (
+        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+          {canBook && (
+            <Button
+              loading={book.isPending}
+              className="py-2"
+              onClick={() => {
+                setError(undefined);
+                book.mutate(request.id, {
+                  onSuccess: () => toast(`Booked. ${request.user.name} can see it in My bookings.`),
+                  onError: (e) => setError(e.message),
+                });
+              }}
+            >
+              Book {request.tickets} tickets on {request.contactEmail}
+            </Button>
+          )}
+          {request.status === 'OPEN' && (
+            <Button
+              variant="secondary"
+              loading={resolve.isPending}
+              className="py-2"
+              onClick={() => {
+                setError(undefined);
+                resolve.mutate(request.id, {
+                  onSuccess: () =>
+                    toast(`Marked as resolved. We'll ask ${request.user.name} if it helped.`),
+                  onError: (e) => setError(e.message),
+                });
+              }}
+            >
+              Mark as resolved
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
-const TABS: { status: SupportRequestStatus; label: string }[] = [
-  { status: 'OPEN', label: 'Open' },
-  { status: 'RESOLVED', label: 'Resolved' },
+const TABS: { status: SupportRequestStatus; label: string; empty: string }[] = [
+  { status: 'OPEN', label: 'Open', empty: 'No open requests. All caught up!' },
+  { status: 'RESOLVED', label: 'Resolved', empty: 'Nothing waiting on customers.' },
+  { status: 'CLOSED', label: 'Closed', empty: 'Nothing closed yet.' },
 ];
 
 /** Support staff (and admins) answer customers' requests, oldest first. */
 export function SupportInboxPage() {
   const [status, setStatus] = useState<SupportRequestStatus>('OPEN');
   const inbox = useSupportInbox(status);
-  const label = status === 'OPEN' ? 'Open requests' : 'Resolved requests';
+  const tab = TABS.find((t) => t.status === status)!;
+  const label = `${tab.label} requests`;
 
   return (
     <div className="space-y-8">
       <header>
         <h1 className="text-4xl font-extrabold sm:text-5xl">Support inbox</h1>
         <p className="mt-2 text-lg text-muted">
-          Group bookings and questions from customers, oldest first.
+          Group bookings and questions from customers, oldest first. Resolved requests wait for the
+          customer to confirm.
         </p>
       </header>
 
       <div role="tablist" aria-label="Request status" className="flex gap-1">
-        {TABS.map((tab) => (
+        {TABS.map((t) => (
           <button
-            key={tab.status}
+            key={t.status}
             type="button"
             role="tab"
-            aria-selected={status === tab.status}
-            onClick={() => setStatus(tab.status)}
+            aria-selected={status === t.status}
+            onClick={() => setStatus(t.status)}
             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-              status === tab.status ? 'bg-ink text-bg' : 'text-muted hover:text-ink'
+              status === t.status ? 'bg-ink text-bg' : 'text-muted hover:text-ink'
             }`}
           >
-            {tab.label}
+            {t.label}
           </button>
         ))}
       </div>
@@ -105,24 +138,11 @@ export function SupportInboxPage() {
         ) : inbox.isPending ? (
           <Spinner className="size-6 text-accent" label="Loading requests…" />
         ) : inbox.data.length === 0 ? (
-          <EmptyState
-            icon={<Inbox className="size-7" />}
-            title={status === 'OPEN' ? 'No open requests. All caught up!' : 'Nothing resolved yet.'}
-          />
+          <EmptyState icon={<Inbox className="size-7" />} title={tab.empty} />
         ) : (
           <ul aria-label={label} className="space-y-3">
             {inbox.data.map((request) => (
-              <li
-                key={request.id}
-                className="space-y-2 rounded-2xl border border-line bg-surface p-4 sm:p-5"
-              >
-                <p className="text-sm">
-                  <span className="font-semibold">{request.user.name}</span>{' '}
-                  <span className="text-muted">{request.user.email}</span>
-                </p>
-                <RequestBody request={request} />
-                {request.status === 'OPEN' && <ReplyForm request={request} />}
-              </li>
+              <InboxRequest key={request.id} request={request} />
             ))}
           </ul>
         )}

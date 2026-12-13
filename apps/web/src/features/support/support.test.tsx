@@ -153,9 +153,9 @@ describe('Contact support (customers)', () => {
         message: 'Company outing',
       }),
     );
-    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     expect(within(row).getByText('Group booking · Big Gig · 40 tickets')).toBeInTheDocument();
     expect(within(row).getByText('For team@example.com')).toBeInTheDocument();
     expect(within(row).getByText('Open')).toBeInTheDocument();
@@ -168,13 +168,13 @@ describe('Contact support (customers)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Refund question' }));
     expect(screen.getByLabelText('What do you need?')).toHaveValue('GENERAL');
-    expect(screen.getByLabelText('Message')).toHaveValue(
-      expect.stringContaining('question about a refund'),
+    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toContain(
+      'question about a refund',
     );
 
     await user.click(screen.getByRole('button', { name: 'Group booking' }));
     expect(screen.getByLabelText('What do you need?')).toHaveValue('BULK_BOOKING');
-    expect(screen.getByLabelText('Message')).toHaveValue(expect.stringContaining('group'));
+    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toContain('group');
   });
 
   it('checks the form before sending', async () => {
@@ -222,9 +222,9 @@ describe('Contact support (customers)', () => {
     server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
     const { user } = renderApp('/support', { token: 't' });
 
-    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     const thread = within(row).getByRole('list', { name: 'Conversation' });
     expect(within(thread).getByText('Which seats?')).toBeInTheDocument();
     expect(within(thread).getByText('Support')).toBeInTheDocument();
@@ -241,9 +241,9 @@ describe('Contact support (customers)', () => {
     server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
     const { user } = renderApp('/support', { token: 't' });
 
-    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     expect(within(row).getByText('Did this solve your problem?')).toBeInTheDocument();
     expect(within(row).queryByLabelText('Your message')).not.toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: "Yes, it's solved" }));
@@ -258,9 +258,9 @@ describe('Contact support (customers)', () => {
     server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
     const { user } = renderApp('/support', { token: 't' });
 
-    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     await user.click(within(row).getByRole('button', { name: 'No, reopen it' }));
     await user.type(within(row).getByLabelText("What's still wrong?"), 'Still no refund');
     await user.click(within(row).getByRole('button', { name: 'Reopen request' }));
@@ -281,9 +281,9 @@ describe('Contact support (customers)', () => {
     );
     renderApp('/support', { token: 't' });
 
-    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     expect(within(row).getByText(/40 tickets are booked on alice@example.com/)).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'See My bookings' })).toHaveAttribute(
       'href',
@@ -305,9 +305,9 @@ describe('Support inbox (staff)', () => {
     server.use(meAs(as), noEvents, ...api.handlers);
     const rendered = renderApp('/', { token: 't' });
     await rendered.user.click(await screen.findByRole('link', { name: 'Inbox' }));
-    const row = within(await screen.findByRole('list', { name: 'Open requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Open requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     return { ...rendered, row };
   };
 
@@ -377,9 +377,9 @@ describe('Support inbox (staff)', () => {
     const { user } = await openInbox(api, admin);
 
     await user.click(screen.getByRole('tab', { name: 'Closed' }));
-    const row = within(await screen.findByRole('list', { name: 'Closed requests' })).getByRole(
+    const row = within(await screen.findByRole('list', { name: 'Closed requests' })).getAllByRole(
       'listitem',
-    );
+    )[0]!;
     expect(within(row).getByText('Done one')).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'Send reply' })).not.toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'Mark as resolved' })).not.toBeInTheDocument();
