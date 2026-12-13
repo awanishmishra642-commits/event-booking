@@ -19,6 +19,8 @@ describe('loadConfig', () => {
       corsOrigins: ['http://localhost:5173'],
       bcryptRounds: 12,
       authRateLimit: { windowMs: 15 * 60_000, limit: 20 },
+      actionRateLimit: { windowMs: 10 * 60_000, limit: 30 },
+      supportRequestRateLimit: { windowMs: 60 * 60_000, limit: 5 },
     });
   });
 
@@ -30,6 +32,18 @@ describe('loadConfig', () => {
     });
 
     expect(config.authRateLimit).toEqual({ windowMs: 60_000, limit: 500 });
+  });
+
+  it('lets the per-customer action limits be tuned', () => {
+    const config = loadConfig({
+      ...validEnv,
+      ACTION_RATE_LIMIT_MAX: '100',
+      ACTION_RATE_LIMIT_WINDOW_MINUTES: '5',
+      SUPPORT_REQUEST_RATE_LIMIT_MAX: '2',
+    });
+
+    expect(config.actionRateLimit).toEqual({ windowMs: 5 * 60_000, limit: 100 });
+    expect(config.supportRequestRateLimit).toEqual({ windowMs: 60 * 60_000, limit: 2 });
   });
 
   it('rejects a rate limit that is not a positive whole number', () => {
