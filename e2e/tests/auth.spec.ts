@@ -5,9 +5,10 @@ test.describe('accounts and sessions', () => {
   test('a visitor signs up, stays logged in across reloads, and logs out', async ({ page }) => {
     const email = `new-${unique().toLowerCase()}@example.test`;
 
+    // Visitors can browse events; signing up is one click away.
     await page.goto('/');
-    await expect(page).toHaveURL(/\/login$/);
-    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+    await page.getByRole('link', { name: 'Sign up' }).click();
     await page.getByLabel('Name').fill('Riya Sharma');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill('e2e-user-pass-123');
@@ -21,8 +22,11 @@ test.describe('accounts and sessions', () => {
 
     await page.getByRole('button', { name: /account menu/i }).click();
     await page.getByRole('menuitem', { name: 'Log out' }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
 
+    // The session ended on the server too: a reload does not bring it back.
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
     await page.goto('/bookings');
     await expect(page).toHaveURL(/\/login$/);
   });
@@ -56,7 +60,7 @@ test.describe('accounts and sessions', () => {
     const user = await createUser();
     await logIn(page, user.email, user.password);
 
-    await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();

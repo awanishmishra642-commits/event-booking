@@ -25,7 +25,7 @@ test.describe('admin manages events', () => {
     const name = `Admin Gig ${code}`;
 
     await logInAsAdmin(page);
-    await page.getByRole('link', { name: 'Admin' }).click();
+    await page.getByRole('link', { name: 'Admin', exact: true }).click();
     await page.getByRole('button', { name: 'New event' }).click();
     const form = page.getByRole('dialog', { name: 'New event' });
     await form.getByLabel('Code').fill(code.toLowerCase());
@@ -162,7 +162,7 @@ test.describe('admin manages support staff', () => {
     // The new agent logs in: they get the Inbox, but not the admin screens.
     const agentPage = await (await browser.newContext()).newPage();
     await logIn(agentPage, email, password);
-    await expect(agentPage.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(agentPage.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
     await agentPage.getByRole('link', { name: 'Inbox' }).click();
     await expect(agentPage.getByRole('heading', { name: 'Support inbox' })).toBeVisible();
   });

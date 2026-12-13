@@ -35,7 +35,7 @@ export function VerifyEmailBanner() {
             type="button"
             onClick={resend}
             disabled={state === 'sending'}
-            className="font-semibold text-accent underline disabled:opacity-60"
+            className="font-semibold underline underline-offset-2 disabled:opacity-60"
           >
             {state === 'failed' ? "Couldn't send. Try again" : 'Send the link again'}
           </button>

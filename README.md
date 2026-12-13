@@ -4,9 +4,9 @@ A full-stack ticket booking system built test-first for the Incubyte TDD kata. U
 
 **Live demo:** https://stubly-production.up.railway.app
 
-**Stack:** Node.js + TypeScript, Express 5, PostgreSQL + Prisma, JWT auth · React 19 + Vite + Tailwind CSS · Vitest, Testing Library, MSW, Supertest, Playwright, axe-core.
+**Stack:** Node.js + TypeScript, Express 5, PostgreSQL + Prisma, server-side sessions in HttpOnly cookies, email through Resend · React 19 + Vite + Tailwind CSS · Vitest, Testing Library, MSW, Supertest, Playwright, axe-core.
 
-**Quality at a glance:** 521 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
+**Quality at a glance:** 580 tests, all passing, nothing skipped · 94% line coverage on the API, 95% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
 
 ![Events dashboard](docs/screenshots/events.png)
 
@@ -43,7 +43,7 @@ A full-stack ticket booking system built test-first for the Incubyte TDD kata. U
 # 1. Install dependencies (npm workspaces: API, web app and E2E suite)
 npm install
 
-# 2. Configure the API: copy the example and set JWT_SECRET and ADMIN_PASSWORD
+# 2. Configure the API: copy the example and set ADMIN_PASSWORD
 cp .env.example apps/api/.env
 
 # 3. Start PostgreSQL (dev database on :5432, test database on :5433)
@@ -59,22 +59,27 @@ npm run dev:api
 npm run dev:web
 ```
 
-Open http://localhost:5173. Register a normal account from the sign-up page, or log in as the admin with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `apps/api/.env`. The seed is idempotent: running it again leaves an existing admin alone.
+Open http://localhost:5173. Without `RESEND_API_KEY` no email is sent: the API logs each one, links included, so you can open the confirm and reset links from the terminal. Register a normal account from the sign-up page, or log in as the admin with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `apps/api/.env`. The seed is idempotent: running it again leaves an existing admin alone.
 
 ### Environment variables (`apps/api/.env`)
 
-| Variable                                                | Purpose                                                                               | Default                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------- |
-| `DATABASE_URL`                                          | PostgreSQL for the running app                                                        | from `.env.example`     |
-| `TEST_DATABASE_URL`                                     | PostgreSQL for integration tests (wiped by tests)                                     | from `.env.example`     |
-| `JWT_SECRET`                                            | Signs access tokens. Must be changed; the app refuses the example value in production | n/a                     |
-| `JWT_EXPIRES_IN`                                        | Token lifetime                                                                        | `1h`                    |
-| `JWT_REMEMBER_EXPIRES_IN`                               | Token lifetime when the user ticks "Remember me"                                      | `30d`                   |
-| `PORT`                                                  | API port                                                                              | `4000`                  |
-| `CORS_ORIGIN`                                           | Allowed web origins, comma-separated                                                  | `http://localhost:5173` |
-| `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MINUTES` | Login/register attempts per IP per window                                             | `20` per `15` min       |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`           | The admin account the seed creates                                                    | n/a                     |
-| `WEB_DIST_DIR`                                          | Built web app folder; when set, the API serves it too (production)                    | not set                 |
+| Variable                                                    | Purpose                                                                 | Default                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------- |
+| `DATABASE_URL`                                              | PostgreSQL for the running app                                          | from `.env.example`              |
+| `TEST_DATABASE_URL`                                         | PostgreSQL for integration tests (wiped by tests)                       | from `.env.example`              |
+| `SESSION_TTL`                                               | How long a login lasts                                                  | `12h`                            |
+| `SESSION_REMEMBER_TTL`                                      | How long it lasts when the user ticks "Remember me"                     | `30d`                            |
+| `PORT`                                                      | API port                                                                | `4000`                           |
+| `CORS_ORIGIN`                                               | Allowed web origins, comma-separated                                    | `http://localhost:5173`          |
+| `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MINUTES`     | Login, register and password-reset attempts per IP per window           | `20` per `15` min                |
+| `ACTION_RATE_LIMIT_MAX`, `ACTION_RATE_LIMIT_WINDOW_MINUTES` | Bookings, cancels and support messages per customer per window          | `30` per `10` min                |
+| `SUPPORT_REQUEST_RATE_LIMIT_MAX`                            | New support requests per customer per hour                              | `5`                              |
+| `RESEND_API_KEY`                                            | Sends email through Resend. Without it, emails are only logged          | not set                          |
+| `MAIL_FROM`                                                 | Sender of the emails                                                    | `Stubly <onboarding@resend.dev>` |
+| `APP_URL`                                                   | Public address of the web app, used in email links                      | first `CORS_ORIGIN`              |
+| `REQUIRE_EMAIL_VERIFICATION`                                | Customers must confirm their email before booking or contacting support | on when `RESEND_API_KEY` is set  |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`               | The admin account the seed creates                                      | n/a                              |
+| `WEB_DIST_DIR`                                              | Built web app folder; when set, the API serves it too (production)      | not set                          |
 
 In development the web app proxies `/api` to the API, so the browser only ever talks to one origin.
 
@@ -86,7 +91,7 @@ Live at **https://stubly-production.up.railway.app**, hosted on Railway with Rai
 
 One container serves the API and the built React app from the same origin, so there is no CORS setup. Railway builds the [`Dockerfile`](Dockerfile) automatically. On every start the container applies pending migrations, makes sure the admin account exists, then starts the server.
 
-Production settings are Railway service variables: `DATABASE_URL` (a reference to the Postgres service), `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The secrets are random values set only on Railway, never committed.
+Production settings are Railway service variables: `DATABASE_URL` (a reference to the Postgres service), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `APP_URL` and, to send email, `RESEND_API_KEY` and `MAIL_FROM`. Secrets are set only on Railway, never committed. Railway restarts the app when `/health` reports the database down.
 
 ---
 
@@ -147,32 +152,38 @@ docs/                  test report, screenshots
 
 ## API
 
-Every endpoint except register, login and health needs `Authorization: Bearer <token>`.
+Browsing events is public. Everything else needs a session: the web app uses the HttpOnly `stubly_session` cookie that login sets; API clients can send the `token` from the login response as `Authorization: Bearer <token>`. Cookie requests that change data must come from the app's own origin. Lists that grow take `page` and `pageSize` (at most 100) and answer `{data, meta: {page, pageSize, total, totalPages}}`.
 
 | Method   | Path                                 | Who             | Notes                                                                                                                                             |
 | -------- | ------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/api/auth/register`                 | anyone          | `{name, email, password}` → `201 {user, token}`. Always creates a `USER`                                                                          |
+| `POST`   | `/api/auth/register`                 | anyone          | `{name, email, password}` → `201 {user, token}`. Always creates a `USER` and emails a confirmation link                                           |
 | `POST`   | `/api/auth/login`                    | anyone          | `{email, password}` → `{user, token}`. Rate-limited                                                                                               |
-| `GET`    | `/api/auth/me`                       | user            | The current user                                                                                                                                  |
-| `GET`    | `/api/events`                        | user            | Upcoming events, soonest first, paginated                                                                                                         |
-| `GET`    | `/api/events/search`                 | user            | `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, `pageSize`                                                                |
-| `GET`    | `/api/events/:id`                    | user            | One event                                                                                                                                         |
+| `POST`   | `/api/auth/logout`                   | user            | Ends the session on the server and clears the cookie                                                                                              |
+| `GET`    | `/api/auth/me`                       | user            | The current user, with `emailVerified`                                                                                                            |
+| `POST`   | `/api/auth/verify-email`             | anyone          | `{token}` from the emailed link (works once, for 24 hours) → `{user}`                                                                             |
+| `POST`   | `/api/auth/resend-verification`      | user            | Emails a new confirmation link → `202`                                                                                                            |
+| `POST`   | `/api/auth/forgot-password`          | anyone          | `{email}` → always `202`; emails a reset link if the account exists. Rate-limited                                                                 |
+| `POST`   | `/api/auth/reset-password`           | anyone          | `{token, password}` → `204`. Works once, for 1 hour; logs the user out everywhere                                                                 |
+| `GET`    | `/api/events`                        | anyone          | Upcoming events, soonest first, paginated                                                                                                         |
+| `GET`    | `/api/events/search`                 | anyone          | `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, `pageSize`                                                                |
+| `GET`    | `/api/events/:id`                    | anyone          | One event                                                                                                                                         |
 | `POST`   | `/api/events`                        | admin           | Create (code, name, venue, category, startsAt, price, seatsAvailable)                                                                             |
 | `PUT`    | `/api/events/:id`                    | admin           | Partial update                                                                                                                                    |
 | `DELETE` | `/api/events/:id`                    | admin           | Soft delete; its confirmed bookings are cancelled                                                                                                 |
 | `POST`   | `/api/events/:id/add-seats`          | admin           | `{seats}` (a whole number ≥ 1)                                                                                                                    |
 | `POST`   | `/api/events/:id/book`               | user            | `{tickets}`. Optional `Idempotency-Key` header for safe retries                                                                                   |
-| `GET`    | `/api/bookings/me`                   | user            | The user's bookings with event details and `canCancel`                                                                                            |
+| `GET`    | `/api/bookings/me`                   | user            | The user's bookings with event details and `canCancel`, newest first, paged                                                                       |
 | `POST`   | `/api/bookings/:id/cancel`           | owner           | Cancel a booking and release its seats                                                                                                            |
 | `POST`   | `/api/support/requests`              | user            | `{kind: BULK_BOOKING, eventId, tickets > 10, contactEmail?, message}` or `{kind: GENERAL, message}`                                               |
-| `GET`    | `/api/support/requests/mine`         | user            | The user's requests, newest first, each with its conversation                                                                                     |
-| `GET`    | `/api/support/requests`              | staff           | Support inbox (`SUPPORT` or `ADMIN`), oldest first; `?status=OPEN\|RESOLVED\|CLOSED`                                                              |
+| `GET`    | `/api/support/requests/mine`         | user            | The user's requests, newest first, each with its conversation, paged                                                                              |
+| `GET`    | `/api/support/requests`              | staff           | Support inbox (`SUPPORT` or `ADMIN`), oldest first, paged; `?status=OPEN\|RESOLVED\|CLOSED`                                                       |
 | `POST`   | `/api/support/requests/:id/messages` | author or staff | `{body}`: write in the conversation (the customer while it is open)                                                                               |
 | `POST`   | `/api/support/requests/:id/resolve`  | staff           | Mark as resolved; the customer is then asked if it helped                                                                                         |
 | `POST`   | `/api/support/requests/:id/feedback` | author          | `{resolved, message?}`: yes closes it, no reopens it                                                                                              |
 | `POST`   | `/api/support/requests/:id/book`     | staff           | `{tickets?, email?}`: book a group request once (no per-person limit); defaults to the tickets asked for, on `contactEmail` or else the requester |
 | `POST`   | `/api/admin/staff`                   | admin           | Create a `SUPPORT` account; `GET` lists admins and support staff                                                                                  |
-| `GET`    | `/health`                            | anyone          | Liveness check                                                                                                                                    |
+| `DELETE` | `/api/admin/staff/:id`               | admin           | Take someone off the support team: back to a customer account, logged out everywhere                                                              |
+| `GET`    | `/health`                            | anyone          | `200` when the database answers, else `503`                                                                                                       |
 
 **Errors** always have the same shape, and each `code` maps to exactly one HTTP status:
 
@@ -187,19 +198,19 @@ Every endpoint except register, login and health needs `Authorization: Bearer <t
 }
 ```
 
-`VALIDATION_ERROR` 400 (with `details.fields[]`) · `UNAUTHENTICATED` 401 · `FORBIDDEN` 403 · `NOT_FOUND` 404 · `EMAIL_TAKEN`, `EVENT_CODE_TAKEN`, `INSUFFICIENT_SEATS`, `TICKET_LIMIT_REACHED`, `EVENT_ALREADY_STARTED`, `BOOKING_ALREADY_CANCELLED`, `SUPPORT_REQUEST_STATE` 409 · `IDEMPOTENCY_KEY_REUSED` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500. Every response carries an `X-Request-Id` that also appears in the logs.
+`VALIDATION_ERROR`, `INVALID_TOKEN` 400 (with `details.fields[]` for validation) · `UNAUTHENTICATED` 401 · `FORBIDDEN`, `EMAIL_NOT_VERIFIED` 403 · `NOT_FOUND` 404 · `EMAIL_TAKEN`, `EVENT_CODE_TAKEN`, `INSUFFICIENT_SEATS`, `TICKET_LIMIT_REACHED`, `EVENT_ALREADY_STARTED`, `BOOKING_ALREADY_CANCELLED`, `SUPPORT_REQUEST_STATE` 409 · `IDEMPOTENCY_KEY_REUSED` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500. Every response carries an `X-Request-Id` that also appears in the logs.
 
 ---
 
 ## Business rules and decisions
 
-| Rule from the brief                                                                    | How it's enforced                                                                                                                                   |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **BR-1** Event codes are unique                                                        | Unique index plus a friendly `409 EVENT_CODE_TAKEN`. Codes are trimmed and upper-cased (3–20 of `A-Z 0-9 -`). A deleted event's code stays reserved |
-| **BR-2** Tickets are a whole number from 1 to the seats left; seats unchanged on error | Validated in the browser and the API, and enforced atomically in the database (below)                                                               |
-| **BR-3** No booking for events that have started                                       | Checked inside the same atomic update. An event starting this very second counts as started                                                         |
-| **BR-4** Bookings keep a price snapshot                                                | Each booking stores the unit price and total at booking time; later price changes don't affect it                                                   |
-| **BR-5** Only the owner cancels, only before the start, never twice                    | `403`, `409 EVENT_ALREADY_STARTED`, `409 BOOKING_ALREADY_CANCELLED`. Seats are returned exactly once, even if two cancels race                      |
+| Rule from the brief                                                                    | How it's enforced                                                                                                                                                     |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **BR-1** Event codes are unique                                                        | Unique index plus a friendly `409 EVENT_CODE_TAKEN`. Codes are trimmed and upper-cased (3–20 of `A-Z 0-9 -`). A deleted event's code stays reserved                   |
+| **BR-2** Tickets are a whole number from 1 to the seats left; seats unchanged on error | Validated in the browser and the API, and enforced atomically in the database (below)                                                                                 |
+| **BR-3** No booking for events that have started                                       | Checked inside the same atomic update. An event starting this very second counts as started                                                                           |
+| **BR-4** Bookings keep a price snapshot                                                | Each booking stores the unit price and total at booking time; later price changes don't affect it                                                                     |
+| **BR-5** Only the owner cancels, only before the start, never twice                    | `404` (someone else's booking looks missing), `409 EVENT_ALREADY_STARTED`, `409 BOOKING_ALREADY_CANCELLED`. Seats are returned exactly once, even if two cancels race |
 
 **Edge cases decided up front**
 
@@ -238,9 +249,11 @@ Verified at every level:
 ## Security
 
 - Passwords are hashed with bcrypt. Login takes the same time whether or not the email exists, so it doesn't reveal which emails are registered.
-- JWTs (HS256) with a short lifetime. The secret is required, and the example value is refused in production.
+- Sessions live on the server: the browser holds a random token in an HttpOnly, SameSite=Lax cookie (Secure in production) that scripts cannot read, and the database stores only its SHA-256. Logging out, resetting a password or losing the support role ends sessions at once; the role is read from the database on every request.
+- Cookie requests that change data must carry the app's own `Origin`, so other sites cannot act for a logged-in user.
+- Customers confirm their email before booking or contacting support (when email is set up). Reset and confirm links are random, single use, short-lived and stored hashed; "forgot password" answers the same for every address.
 - Roles are checked on the server for every admin endpoint; the UI only hides what a user can't use.
-- Login and register are rate-limited per IP. Helmet sets security headers, CORS is restricted to the configured origins, and JSON bodies are limited to 100 kB.
+- Login, register and password reset are rate-limited per IP; bookings, cancels, support messages and new support requests per customer, so one account cannot hoard seats or flood support. Helmet sets security headers, CORS is restricted to the configured origins, and JSON bodies are limited to 100 kB.
 - All input is validated with Zod. Malformed ids return `404` instead of reaching the database.
 - Secrets live in `apps/api/.env`, which is git-ignored. Only `.env.example` is committed.
 

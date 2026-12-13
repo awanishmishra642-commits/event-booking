@@ -1,23 +1,23 @@
 # Test report
 
-Generated 2026-12-13 13:00 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+Generated 2026-12-13 13:46 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
 
-**✅ 521 of 521 tests passed.** Nothing is skipped.
+**✅ 580 of 580 tests passed.** Nothing is skipped.
 
 ## Summary
 
 | Suite | What it runs against | Files | Tests | Passed | Failed | Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 415 | 415 | 0 | 13 s |
-| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 10 | 85 | 85 | 0 | 13 s |
-| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 21 | 21 | 0 | 62 s |
+| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 39 | 458 | 458 | 0 | 14 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 12 | 101 | 101 | 0 | 15 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 21 | 21 | 0 | 72 s |
 
 ## Coverage
 
 | App | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
-| API | 96.3% | 95.0% | 89.2% | 98.8% |
-| Web | 94.7% | 93.2% | 86.5% | 91.9% |
+| API | 94.3% | 92.8% | 88.2% | 94.1% |
+| Web | 94.6% | 93.3% | 86.3% | 92.1% |
 
 HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
 
@@ -92,7 +92,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ *API*: Booking routes authentication post /api/bookings/00000000-0000-0000-0000-000000000000/cancel responds 401 without a token
 - ✅ *API*: Booking routes GET /api/bookings/me lists only the caller's bookings with the event and canCancel
 - ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) cancels your own booking and returns the seats
-- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 403 for someone else's booking
+- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for someone else's booking, the same as for a missing one
 - ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 when cancelling twice
 - ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 after the event has started
 - …and 19 more
@@ -153,6 +153,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency refuses to reuse a key for a different booking
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) listForUser returns only the user's bookings, newest first, with an event summary
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) listForUser is empty for a user without bookings
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) listForUser pages a user's bookings, newest first, and counts them
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) marks the booking cancelled and returns its seats
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel twice, and seats come back only once
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) returns seats once even when two cancels race
@@ -160,6 +161,12 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) reports unknown bookings
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) interaction with events deleting an event cancels its confirmed bookings only
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) interaction with events addSeats increases stock for live events only
+
+**`apps/api/test/integration/prisma-email-token.repository.test.ts`**
+
+- ✅ PostgreSQL PrismaEmailTokenRepository (EmailTokenRepository contract) consumes a token once, for its purpose only, returning its user
+- ✅ PostgreSQL PrismaEmailTokenRepository (EmailTokenRepository contract) does not consume unknown or expired tokens
+- ✅ PostgreSQL PrismaEmailTokenRepository (EmailTokenRepository contract) hands a token to exactly one of several racing requests
 
 **`apps/api/test/integration/prisma-event.repository.test.ts`**
 
@@ -182,11 +189,18 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search pages with skip/take while total counts every match
 - ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search treats q as plain text, not a pattern
 
+**`apps/api/test/integration/prisma-session.repository.test.ts`**
+
+- ✅ PostgreSQL PrismaSessionRepository (SessionRepository contract) finds an active session with its user's current role
+- ✅ PostgreSQL PrismaSessionRepository (SessionRepository contract) does not find unknown or expired sessions
+- ✅ PostgreSQL PrismaSessionRepository (SessionRepository contract) revokes one session, or all of a user's sessions, leaving others alone
+
 **`apps/api/test/integration/prisma-support.repository.test.ts`**
 
 - ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) changes status only from the expected statuses, once, even when racing
 - ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
 - ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) lists by status for staff, oldest first, with who asked
+- ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) pages the inbox and a customer's requests, and counts them
 - ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) keeps the conversation in order, with who wrote each message
 - ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) updates status, handler and the booking made, and reports unknown ids
 
@@ -201,6 +215,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 **`apps/api/test/app.test.ts`**
 
 - ✅ HTTP app GET /health responds 200 with status ok
+- ✅ HTTP app GET /health responds 503 when the database does not answer, so the platform can react
 - ✅ HTTP app unknown routes responds 404 with the standard error shape
 - ✅ HTTP app malformed JSON body responds 400 VALIDATION_ERROR instead of crashing
 - ✅ HTTP app request id generates an x-request-id when the client sends none
@@ -212,16 +227,18 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 - ✅ loadConfig parses a minimal valid environment and fills in defaults
 - ✅ loadConfig lets the login/register rate limit be tuned per environment
+- ✅ loadConfig lets the per-customer action limits be tuned
 - ✅ loadConfig rejects a rate limit that is not a positive whole number
 - ✅ loadConfig coerces numeric settings from strings
 - ✅ loadConfig splits a comma-separated CORS_ORIGIN into a trimmed list
 - ✅ loadConfig fails fast when DATABASE_URL is missing, naming the bad variable
-- ✅ loadConfig fails fast when JWT_SECRET is shorter than 32 chars, naming the bad variable
 - ✅ loadConfig fails fast when PORT is not a number, naming the bad variable
 - ✅ loadConfig fails fast when PORT is out of range, naming the bad variable
-- ✅ loadConfig fails fast when JWT_EXPIRES_IN has no unit, naming the bad variable
+- ✅ loadConfig fails fast when SESSION_TTL has no unit, naming the bad variable
 - ✅ loadConfig fails fast when NODE_ENV is unknown, naming the bad variable
-- ✅ loadConfig refuses the example JWT secret in production
+- ✅ loadConfig marks session cookies Secure in production (HTTPS only)
+- ✅ loadConfig turns on email (and requires verified addresses) when a Resend key is set
+- ✅ loadConfig reads session lifetimes
 - ✅ loadConfig reads WEB_DIST_DIR so the API can also serve the built web app
 
 **`apps/api/test/error-handler.test.ts`**
@@ -230,6 +247,18 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ errorHandler handles errors from async handlers (Express 5 promise rejection)
 - ✅ errorHandler hides unexpected errors behind a generic 500
 - ✅ AppError is a real Error with a name, so stack traces and instanceof work
+
+**`apps/api/test/paging.test.ts`**
+
+- ✅ paged lists pages my bookings with totals
+- ✅ paged lists pages my support requests with totals
+- ✅ paged lists pages the support inbox with totals
+
+**`apps/api/test/rate-limits.test.ts`**
+
+- ✅ rate limits on customer actions limits bookings, messages and feedback per customer, not per site
+- ✅ rate limits on customer actions does not limit support staff answering customers
+- ✅ rate limits on customer actions limits how many support requests a customer opens
 
 **`apps/api/test/web-app.test.ts`**
 
@@ -240,6 +269,35 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ serving the web app (single-service deploy) still answers the health check
 - ✅ serving the web app (single-service deploy) does not serve the SPA for non-GET requests
 - ✅ without a web build configured responds 404 at / (API-only, as in development)
+
+**`apps/api/test/account/account.routes.test.ts`**
+
+- ✅ account emails verifying an email address sends a link at sign-up; opening it verifies the address
+- ✅ account emails verifying an email address rejects a used, unknown or expired link
+- ✅ account emails verifying an email address sends a new link on request, while the address is unverified
+- ✅ account emails verifying an email address treats support agents created by an admin as verified
+- ✅ account emails resetting a forgotten password emails a link; the new password works, the old one and old sessions do not
+- ✅ account emails resetting a forgotten password answers the same for unknown emails, and sends nothing
+- ✅ account emails resetting a forgotten password uses each link once, checks the new password, and expires after an hour
+- ✅ account emails when verified emails are required lets a customer book and ask support only once their email is verified
+- ✅ account emails when verified emails are required never holds up staff
+
+**`apps/api/test/account/in-memory-email-token.repository.test.ts`**
+
+- ✅ InMemoryEmailTokenRepository (EmailTokenRepository contract) consumes a token once, for its purpose only, returning its user
+- ✅ InMemoryEmailTokenRepository (EmailTokenRepository contract) does not consume unknown or expired tokens
+- ✅ InMemoryEmailTokenRepository (EmailTokenRepository contract) hands a token to exactly one of several racing requests
+
+**`apps/api/test/account/notifications.test.ts`**
+
+- ✅ email notifications confirms a booking by email
+- ✅ email notifications tells the customer when support replies, resolves, and books their group
+- ✅ email notifications does not email the customer about their own messages, and a failed email harms nothing
+
+**`apps/api/test/account/resend-mailer.test.ts`**
+
+- ✅ ResendMailer sends through the Resend API with the key and sender
+- ✅ ResendMailer fails loudly when Resend refuses, without echoing the key
 
 **`apps/api/test/auth/auth.middleware.test.ts`**
 
@@ -275,6 +333,12 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ Auth routes POST /api/auth/login responds 400 when credentials are missing
 - ✅ Auth routes CORS allows the configured frontend origin
 - ✅ Auth routes CORS does not allow other origins
+- ✅ Auth routes sessions in an HttpOnly cookie sets a cookie scripts cannot read: for this browser session, or 30 days
+- ✅ Auth routes sessions in an HttpOnly cookie starts a cookie session on sign-up too
+- ✅ Auth routes sessions in an HttpOnly cookie authenticates with the cookie alone
+- ✅ Auth routes sessions in an HttpOnly cookie logout ends the session: the cookie is cleared and stops working
+- ✅ Auth routes sessions in an HttpOnly cookie logout with a bearer token revokes that token
+- ✅ Auth routes sessions in an HttpOnly cookie blocks cross-site writes that ride on the cookie
 - ✅ GET /api/auth/me returns the current user profile for a valid token
 - ✅ GET /api/auth/me responds 401 without a token
 - ✅ GET /api/auth/me responds 401 when the token belongs to a user that no longer exists
@@ -302,16 +366,19 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ BcryptPasswordHasher salts every hash, so equal passwords give different hashes
 - ✅ BcryptPasswordHasher verifies the correct password and rejects a wrong one
 
-**`apps/api/test/auth/jwt-token-service.test.ts`**
+**`apps/api/test/auth/in-memory-session.repository.test.ts`**
 
-- ✅ JwtTokenService round-trips the user id and role
-- ✅ JwtTokenService accepts a token just before it expires
-- ✅ JwtTokenService issues long-lived tokens when the user chooses "remember me"
-- ✅ JwtTokenService rejects an expired token
-- ✅ JwtTokenService rejects a token signed with a different secret
-- ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
-- ✅ JwtTokenService rejects garbage
-- ✅ JwtTokenService rejects a validly signed token with an unknown role
+- ✅ InMemorySessionRepository (SessionRepository contract) finds an active session with its user's current role
+- ✅ InMemorySessionRepository (SessionRepository contract) does not find unknown or expired sessions
+- ✅ InMemorySessionRepository (SessionRepository contract) revokes one session, or all of a user's sessions, leaving others alone
+
+**`apps/api/test/auth/session-token-service.test.ts`**
+
+- ✅ SessionTokenService (server-side sessions) issues a random opaque token and stores only its hash
+- ✅ SessionTokenService (server-side sessions) lasts 12 hours, or 30 days with "remember me"
+- ✅ SessionTokenService (server-side sessions) reads the role fresh, so a change takes effect at once
+- ✅ SessionTokenService (server-side sessions) can end one session (logout) or every session of a user
+- ✅ SessionTokenService (server-side sessions) rejects garbage without saying why
 
 **`apps/api/test/bookings/booking.routes.test.ts`**
 
@@ -342,7 +409,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ Booking routes GET /api/bookings/me lists only the caller's bookings with the event and canCancel
 - ✅ Booking routes GET /api/bookings/me shows bookings of a deleted event as cancelled
 - ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) cancels your own booking and returns the seats
-- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 403 for someone else's booking
+- ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for someone else's booking, the same as for a missing one
 - ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 when cancelling twice
 - ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 after the event has started
 - ✅ Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for booking 00000000-0000-0000-0000-000000000000
@@ -388,7 +455,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ BookingService listMine shows each booking with its event and whether it can still be cancelled
 - ✅ BookingService listMine marks confirmed bookings as not cancellable once the event has started
 - ✅ BookingService cancel (BR-5) cancels your own booking before the event starts
-- ✅ BookingService cancel (BR-5) forbids cancelling someone else's booking
+- ✅ BookingService cancel (BR-5) treats someone else's booking as not found, so ids reveal nothing
 - ✅ BookingService cancel (BR-5) refuses to cancel twice
 - ✅ BookingService cancel (BR-5) refuses once the event has started
 - ✅ BookingService cancel (BR-5) responds NOT_FOUND for an unknown booking
@@ -417,6 +484,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryBookingRepository (BookingRepository contract) idempotency refuses to reuse a key for a different booking
 - ✅ InMemoryBookingRepository (BookingRepository contract) listForUser returns only the user's bookings, newest first, with an event summary
 - ✅ InMemoryBookingRepository (BookingRepository contract) listForUser is empty for a user without bookings
+- ✅ InMemoryBookingRepository (BookingRepository contract) listForUser pages a user's bookings, newest first, and counts them
 - ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) marks the booking cancelled and returns its seats
 - ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel twice, and seats come back only once
 - ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) returns seats once even when two cancels race
@@ -427,12 +495,11 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 **`apps/api/test/events/event.routes.test.ts`**
 
-- ✅ Event routes authentication post /api/events responds 401 without a token
-- ✅ Event routes authentication get /api/events responds 401 without a token
-- ✅ Event routes authentication get /api/events/search responds 401 without a token
-- ✅ Event routes authentication get /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
-- ✅ Event routes authentication put /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
-- ✅ Event routes authentication delete /api/events/00000000-0000-0000-0000-000000000000 responds 401 without a token
+- ✅ Event routes authentication lets visitors browse without logging in: the list, a search and one event
+- ✅ Event routes authentication post /api/events responds 401 without logging in
+- ✅ Event routes authentication put /api/events/00000000-0000-0000-0000-000000000000 responds 401 without logging in
+- ✅ Event routes authentication post /api/events/00000000-0000-0000-0000-000000000000/book responds 401 without logging in
+- ✅ Event routes authentication delete /api/events/00000000-0000-0000-0000-000000000000 responds 401 without logging in
 - ✅ Event routes POST /api/events (admin only) creates the event and returns it with a normalised code and major-unit price
 - ✅ Event routes POST /api/events (admin only) responds 403 for a regular user
 - ✅ Event routes POST /api/events (admin only) responds 400 with field errors for an invalid event
@@ -531,24 +598,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryEventRepository (EventRepository contract) search pages with skip/take while total counts every match
 - ✅ InMemoryEventRepository (EventRepository contract) search treats q as plain text, not a pattern
 
-**`apps/api/test/shared/money.test.ts`**
-
-- ✅ money toMinor(0) is 0
-- ✅ money toMinor(1) is 100
-- ✅ money toMinor(499.5) is 49950
-- ✅ money toMinor(19.99) is 1999
-- ✅ money toMinor(0.07) is 7
-- ✅ money toMinor(1000000) is 100000000
-- ✅ money fromMinor(1999) is 19.99
-- ✅ money fromMinor(0) is 0
-- ✅ money fromMinor(49950) is 499.5
-- ✅ money toMinor rejects 1.005 (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects 0.001 (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects NaN (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects Infinity (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
-- ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
-
 **`apps/api/test/locale/geo.service.test.ts`**
 
 - ✅ GeoService locates a public IP through the lookup service
@@ -584,6 +633,24 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ RatesService keeps serving the last good rates when a refresh fails
 - ✅ RatesService falls back to INR only when no rates have ever loaded
 
+**`apps/api/test/shared/money.test.ts`**
+
+- ✅ money toMinor(0) is 0
+- ✅ money toMinor(1) is 100
+- ✅ money toMinor(499.5) is 49950
+- ✅ money toMinor(19.99) is 1999
+- ✅ money toMinor(0.07) is 7
+- ✅ money toMinor(1000000) is 100000000
+- ✅ money fromMinor(1999) is 19.99
+- ✅ money fromMinor(0) is 0
+- ✅ money fromMinor(49950) is 499.5
+- ✅ money toMinor rejects 1.005 (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects 0.001 (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects NaN (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects Infinity (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
+- ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
+
 **`apps/api/test/users/ensure-admin.test.ts`**
 
 - ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
@@ -597,12 +664,15 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ /api/admin/staff (admins manage support staff) is admin-only
 - ✅ /api/admin/staff (admins manage support staff) validates like registration and rejects a taken email
 - ✅ /api/admin/staff (admins manage support staff) lists admins and support staff, not customers
+- ✅ /api/admin/staff (admins manage support staff) removing a support agent makes the agent a customer again and ends their sessions at once
+- ✅ /api/admin/staff (admins manage support staff) removing a support agent only removes support agents, and only admins can
 
 **`apps/api/test/support/in-memory-support.repository.test.ts`**
 
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) changes status only from the expected statuses, once, even when racing
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) lists by status for staff, oldest first, with who asked
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) pages the inbox and a customer's requests, and counts them
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) keeps the conversation in order, with who wrote each message
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) updates status, handler and the booking made, and reports unknown ids
 
@@ -636,43 +706,40 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 ### Web
 
+**`apps/web/src/lib/api.test.ts`**
+
+- ✅ api client returns parsed JSON
+- ✅ api client sends no token: the HttpOnly session cookie goes with same-origin requests
+- ✅ api client sends JSON bodies and extra headers
+- ✅ api client builds query strings, skipping empty values
+- ✅ api client resolves an empty 204 or 202 to undefined
+- ✅ api client turns the API error shape into an ApiError with field errors
+- ✅ api client handles error responses that are not JSON (e.g. a proxy error page)
+- ✅ api client reports network failures as NETWORK_ERROR
+- ✅ api client tells the app the session ended when a request is rejected with 401
+
 **`apps/web/src/hooks/theme.test.ts`**
 
 - ✅ applySavedTheme puts the saved dark theme on <html> before anything renders
 - ✅ applySavedTheme leaves the light theme without the dark class
 
-**`apps/web/src/lib/api.test.ts`**
+**`apps/web/src/features/bookings/booking-dialog.test.tsx`**
 
-- ✅ api client returns parsed JSON
-- ✅ api client sends the bearer token when logged in, and none when logged out
-- ✅ api client sends JSON bodies and extra headers
-- ✅ api client builds query strings, skipping empty values
-- ✅ api client resolves 204 No Content to undefined
-- ✅ api client turns the API error shape into an ApiError with field errors
-- ✅ api client handles error responses that are not JSON (e.g. a proxy error page)
-- ✅ api client reports network failures as NETWORK_ERROR
-- ✅ api client logs out when an authenticated request is rejected with 401
-- ✅ tokenStore persists the token across reloads via localStorage
-- ✅ tokenStore keeps a session-only token in sessionStorage, so it ends when the browser closes
-- ✅ tokenStore a remembered login replaces a session one, and vice versa
+- ✅ booking dialog books the chosen number of tickets and confirms it
+- ✅ booking dialog never offers more tickets than there are seats
+- ✅ booking dialog rejects zero and fractional ticket counts before calling the API
+- ✅ booking dialog explains when someone else took the seats first, and refreshes availability
+- ✅ booking dialog reuses the same Idempotency-Key when retrying after a network failure
+- ✅ booking dialog closes on Escape and returns focus to the Book button
 
-**`apps/web/src/features/auth/auth.test.tsx`**
+**`apps/web/src/features/bookings/my-bookings.test.tsx`**
 
-- ✅ authentication route protection sends logged-out visitors to the login page
-- ✅ authentication route protection restores a saved session on reload and shows who is logged in
-- ✅ authentication route protection drops a saved session the server no longer accepts
-- ✅ authentication route protection keeps regular users out of admin pages
-- ✅ authentication route protection lets admins in and shows them the Admin link
-- ✅ authentication route protection sends logged-in users away from the login page
-- ✅ authentication login logs in and returns to the page the user originally asked for
-- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
-- ✅ authentication login keeps a normal login for this browser session only
-- ✅ authentication login shows the server message for wrong credentials
-- ✅ authentication login validates in the browser before calling the API
-- ✅ authentication register creates the account, logs in and lands on the events page
-- ✅ authentication register shows a taken email next to the email field
-- ✅ authentication register enforces the password length rules from the API
-- ✅ authentication logs out from the account menu
+- ✅ My bookings lists upcoming bookings separately from past and cancelled ones
+- ✅ My bookings cancels a booking after confirmation
+- ✅ My bookings keeps the booking when the user changes their mind
+- ✅ My bookings shows why a cancellation failed and refreshes the list
+- ✅ My bookings invites the user to browse events when they have no bookings
+- ✅ my bookings: many of them comes in pages
 
 **`apps/web/src/features/admin/admin.test.tsx`**
 
@@ -692,6 +759,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ admin: support staff adds a support agent and shows them in the list
 - ✅ admin: support staff checks the form first, and shows a taken email on its field
 - ✅ admin: support staff is for admins only: support agents are sent back to events
+- ✅ admin: support staff removes a support agent after confirming, and never offers it for admins
 
 **`apps/web/src/features/events/currency.test.tsx`**
 
@@ -716,22 +784,42 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ events dashboard pages through results
 - ✅ events dashboard starts again from page 1 when a filter changes
 
-**`apps/web/src/features/bookings/booking-dialog.test.tsx`**
+**`apps/web/src/features/events/public-browsing.test.tsx`**
 
-- ✅ booking dialog books the chosen number of tickets and confirms it
-- ✅ booking dialog never offers more tickets than there are seats
-- ✅ booking dialog rejects zero and fractional ticket counts before calling the API
-- ✅ booking dialog explains when someone else took the seats first, and refreshes availability
-- ✅ booking dialog reuses the same Idempotency-Key when retrying after a network failure
-- ✅ booking dialog closes on Escape and returns focus to the Book button
+- ✅ visitors browse without an account shows the events to a visitor, with Log in and Sign up in the header
+- ✅ visitors browse without an account asks a visitor to log in to book, then brings them back to the booking
+- ✅ event page opens from a card and shows the details, with booking
+- ✅ event page can be shared: a visitor opens the link directly
+- ✅ event page says when an event does not exist (or was removed)
 
-**`apps/web/src/features/bookings/my-bookings.test.tsx`**
+**`apps/web/src/features/auth/account-emails.test.tsx`**
 
-- ✅ My bookings lists upcoming bookings separately from past and cancelled ones
-- ✅ My bookings cancels a booking after confirmation
-- ✅ My bookings keeps the booking when the user changes their mind
-- ✅ My bookings shows why a cancellation failed and refreshes the list
-- ✅ My bookings invites the user to browse events when they have no bookings
+- ✅ forgotten password is linked from the login page and emails a reset link
+- ✅ forgotten password sets a new password from the emailed link
+- ✅ forgotten password explains an expired link and offers a new one
+- ✅ confirming an email address confirms from the emailed link and drops the reminder
+- ✅ confirming an email address says when the link no longer works
+- ✅ confirming an email address reminds an unconfirmed customer, and sends the link again on request
+- ✅ confirming an email address does not nag a confirmed customer
+
+**`apps/web/src/features/auth/auth.test.tsx`**
+
+- ✅ authentication route protection sends logged-out visitors to the login page
+- ✅ authentication route protection restores a saved session on reload and shows who is logged in
+- ✅ authentication route protection drops a saved session the server no longer accepts
+- ✅ authentication route protection keeps regular users out of admin pages
+- ✅ authentication route protection lets admins in and shows them the Admin link
+- ✅ authentication route protection sends logged-in users away from the login page
+- ✅ authentication login logs in and returns to the page the user originally asked for
+- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
+- ✅ authentication login keeps a normal login for this browser session only
+- ✅ authentication login shows the server message for wrong credentials
+- ✅ authentication login validates in the browser before calling the API
+- ✅ authentication register creates the account, logs in and lands on the events page
+- ✅ authentication register shows a taken email next to the email field
+- ✅ authentication register enforces the password length rules from the API
+- ✅ authentication logs out from the account menu, ending the session on the server
+- ✅ authentication never sends a token header: the browser sends the HttpOnly cookie itself
 
 **`apps/web/src/features/support/support.test.tsx`**
 
@@ -750,6 +838,10 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ Support inbox (staff) checks the panel before booking, and shows why a booking failed
 - ✅ Support inbox (staff) lists resolved and closed requests on their own tabs; admins use it too
 - ✅ Booking more than the limit offers a group booking request when the 10-ticket limit is hit
+- ✅ support: long lists and live updates pages the inbox
+- ✅ support: long lists and live updates pages a customer's own requests
+- ✅ support: long lists and live updates refreshes the inbox by itself, so new messages appear without reloading
+- ✅ support: long lists and live updates warns staff when the tickets would go to someone else's account
 
 ### End-to-end
 
