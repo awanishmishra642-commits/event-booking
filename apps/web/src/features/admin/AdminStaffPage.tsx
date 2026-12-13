@@ -1,3 +1,4 @@
+import { RemoveAgentDialog } from './RemoveAgentDialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -93,6 +94,7 @@ function AddAgentForm() {
 /** /admin/staff: who works here, and adding support agents. */
 export function AdminStaffPage() {
   const staff = useStaff();
+  const [removing, setRemoving] = useState<User>();
   return (
     <div className="space-y-8">
       <header className="space-y-4">
@@ -126,14 +128,25 @@ export function AdminStaffPage() {
               <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
                 <span className="font-semibold">{member.name}</span>
                 <span className="text-sm text-muted">{member.email}</span>
-                <span className="ml-auto">
+                <span className="ml-auto flex items-center gap-2">
                   <RoleBadge role={member.role} />
+                  {member.role === 'SUPPORT' && (
+                    <Button
+                      variant="ghost"
+                      className="px-3 py-1.5 text-sm"
+                      aria-label={`Remove ${member.name}`}
+                      onClick={() => setRemoving(member)}
+                    >
+                      Remove
+                    </Button>
+                  )}
                 </span>
               </li>
             ))}
           </ul>
         )}
       </section>
+      {removing && <RemoveAgentDialog agent={removing} onClose={() => setRemoving(undefined)} />}
     </div>
   );
 }

@@ -14,6 +14,15 @@ export function useStaff() {
   });
 }
 
+/** The agent becomes a customer and is logged out everywhere. */
+export function useRemoveSupportAgent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/api/admin/staff/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: staffKey }),
+  });
+}
+
 export function useCreateSupportAgent() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, tokenStore } from '../../lib/api';
+import { api, session } from '../../lib/api';
 import type { AuthResponse, User } from '../../lib/types';
 
 type AuthState =
@@ -21,21 +21,19 @@ interface AuthContextValue {
   user: User | null;
   login(credentials: { email: string; password: string; rememberMe: boolean }): Promise<void>;
   register(details: { name: string; email: string; password: string }): Promise<void>;
-  logout(): void;
+  logout(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const ANONYMOUS: AuthState = { status: 'anonymous', user: null };
 
 /**
- * Owns the session: restores it from the saved token on load (GET /api/auth/me),
- * and drops it whenever the token is removed (logout, or a 401 seen by the API client).
+ * Owns the session state. The session itself is an HttpOnly cookie: on load we ask the
+ * API who we are (GET /api/auth/me), and drop the user on logout or on any 401.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<AuthState>(() =>
-    tokenStore.get() ? { status: 'loading', user: null } : ANONYMOUS,
-  );
+  const [state, setState] = useState<AuthState>({ status: 'loading', user: null });
 
   useEffect(() => {
     if (state.status !== 'loading') return;
@@ -43,29 +41,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api
       .get<{ user: User }>('/api/auth/me')
       .then(({ user }) => active && setState({ status: 'authenticated', user }))
-      .catch(() => {
-        if (!active) return;
-        tokenStore.set(null);
-        setState(ANONYMOUS);
-      });
+      .catch(() => active && setState(ANONYMOUS));
     return () => {
       active = false;
     };
   }, [state.status]);
 
+  const endSession = useCallback(() => {
+    setState(ANONYMOUS);
+    queryClient.clear(); // never show the previous user's data to the next one
+  }, [queryClient]);
+
   useEffect(
     () =>
-      tokenStore.subscribe((token) => {
-        if (token) return;
-        setState(ANONYMOUS);
-        queryClient.clear(); // never show the previous user's data to the next one
-      }),
+      session.onEnded(() =>
+        setState((current) => {
+          if (current.status !== 'authenticated') return current;
+          queryClient.clear();
+          return ANONYMOUS;
+        }),
+      ),
     [queryClient],
   );
 
-  /** `remember`: keep the login after the browser closes (a 30-day token from the API). */
-  const startSession = useCallback(({ user, token }: AuthResponse, remember: boolean) => {
-    tokenStore.set(token, { remember });
+  /** The API has set the session cookie ("remember me" makes it last 30 days). */
+  const startSession = useCallback(({ user }: AuthResponse) => {
     setState({ status: 'authenticated', user });
   }, []);
 
@@ -74,16 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: state.status,
       user: state.user,
       login: async (credentials) =>
-        startSession(
-          await api.post<AuthResponse>('/api/auth/login', credentials),
-          credentials.rememberMe,
-        ),
+        startSession(await api.post<AuthResponse>('/api/auth/login', credentials)),
       // A new account starts with a normal session; "remember me" is offered at login.
       register: async (details) =>
-        startSession(await api.post<AuthResponse>('/api/auth/register', details), false),
-      logout: () => tokenStore.set(null),
+        startSession(await api.post<AuthResponse>('/api/auth/register', details)),
+      logout: async () => {
+        // Even if the server can't be reached, the app forgets the user.
+        await api.post('/api/auth/logout').catch(() => undefined);
+        endSession();
+      },
     }),
-    [state, startSession],
+    [state, startSession, endSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

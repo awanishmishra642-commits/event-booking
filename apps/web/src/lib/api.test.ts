@@ -1,18 +1,16 @@
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/msw-server';
-import { api, ApiError, tokenStore } from './api';
+import { api, ApiError, session } from './api';
 
 describe('api client', () => {
-  beforeEach(() => tokenStore.set(null));
-
   it('returns parsed JSON', async () => {
     server.use(http.get('/api/ping', () => HttpResponse.json({ pong: true })));
 
     await expect(api.get('/api/ping')).resolves.toEqual({ pong: true });
   });
 
-  it('sends the bearer token when logged in, and none when logged out', async () => {
+  it('sends no token: the HttpOnly session cookie goes with same-origin requests', async () => {
     const seen: (string | null)[] = [];
     server.use(
       http.get('/api/ping', ({ request }) => {
@@ -22,10 +20,8 @@ describe('api client', () => {
     );
 
     await api.get('/api/ping');
-    tokenStore.set('abc.def.ghi');
-    await api.get('/api/ping');
 
-    expect(seen).toEqual([null, 'Bearer abc.def.ghi']);
+    expect(seen).toEqual([null]);
   });
 
   it('sends JSON bodies and extra headers', async () => {
@@ -119,52 +115,29 @@ describe('api client', () => {
     });
   });
 
-  it('logs out when an authenticated request is rejected with 401', async () => {
-    tokenStore.set('expired.token.value');
+  it('tells the app the session ended when a request is rejected with 401', async () => {
     const listener = vi.fn();
-    const unsubscribe = tokenStore.subscribe(listener);
+    const unsubscribe = session.onEnded(listener);
     server.use(
       http.get('/api/bookings/me', () =>
         HttpResponse.json(
-          { error: { code: 'UNAUTHENTICATED', message: 'Invalid or expired token' } },
+          { error: { code: 'UNAUTHENTICATED', message: 'Invalid or expired session' } },
+          { status: 401 },
+        ),
+      ),
+      http.post('/api/auth/login', () =>
+        HttpResponse.json(
+          { error: { code: 'UNAUTHENTICATED', message: 'Invalid email or password' } },
           { status: 401 },
         ),
       ),
     );
 
     await expect(api.get('/api/bookings/me')).rejects.toMatchObject({ status: 401 });
-
-    expect(tokenStore.get()).toBeNull();
-    expect(listener).toHaveBeenCalledWith(null);
+    expect(listener).toHaveBeenCalledTimes(1);
+    // A wrong password is not the end of a session.
+    await expect(api.post('/api/auth/login', {})).rejects.toMatchObject({ status: 401 });
+    expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
-  });
-});
-
-describe('tokenStore', () => {
-  it('persists the token across reloads via localStorage', () => {
-    tokenStore.set('persisted');
-
-    expect(localStorage.getItem('stubly.token')).toBe('persisted');
-    tokenStore.set(null);
-    expect(localStorage.getItem('stubly.token')).toBeNull();
-  });
-
-  it('keeps a session-only token in sessionStorage, so it ends when the browser closes', () => {
-    tokenStore.set('session-token', { remember: false });
-
-    expect(sessionStorage.getItem('stubly.token')).toBe('session-token');
-    expect(localStorage.getItem('stubly.token')).toBeNull();
-    expect(tokenStore.get()).toBe('session-token');
-
-    tokenStore.set(null);
-    expect(sessionStorage.getItem('stubly.token')).toBeNull();
-  });
-
-  it('a remembered login replaces a session one, and vice versa', () => {
-    tokenStore.set('session-token', { remember: false });
-    tokenStore.set('long-token', { remember: true });
-
-    expect(sessionStorage.getItem('stubly.token')).toBeNull();
-    expect(tokenStore.get()).toBe('long-token');
   });
 });

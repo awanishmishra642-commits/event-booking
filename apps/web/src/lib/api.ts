@@ -1,31 +1,20 @@
 /**
  * Typed fetch wrapper for the Stubly API.
- * - attaches the bearer token, sends/receives JSON
+ * - sends the session cookie (same origin), sends/receives JSON
  * - turns every failure into an ApiError the UI can show (field errors for forms)
- * - clears the session when the server rejects our token (401)
+ * - tells the app when the server ends the session (401)
  */
 
-const TOKEN_KEY = 'stubly.token';
-
-type Listener = (token: string | null) => void;
+type Listener = () => void;
 const listeners = new Set<Listener>();
 
 /**
- * The access token. Both kinds survive a page reload; a "remember me" token lives in
- * localStorage (survives closing the browser), a normal one in sessionStorage (does not).
+ * The session lives in an HttpOnly cookie the browser sends by itself, so no script (ours
+ * or an injected one) can read it. The app only learns that it ended: a 401 from the API.
  */
-export const tokenStore = {
-  get(): string | null {
-    return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
-  },
-  set(token: string | null, { remember = true }: { remember?: boolean } = {}): void {
-    sessionStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(TOKEN_KEY);
-    if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
-    listeners.forEach((listener) => listener(token));
-  },
-  /** Returns an unsubscribe function. */
-  subscribe(listener: Listener): () => void {
+export const session = {
+  /** Called when the server says we are not (or no longer) logged in. Returns unsubscribe. */
+  onEnded(listener: Listener): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
@@ -99,14 +88,13 @@ async function request<T>(
   body: unknown,
   { query, headers, signal }: RequestOptions = {},
 ): Promise<T> {
-  const token = tokenStore.get();
   const init: RequestInit = {
     method,
     signal,
+    credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
-      ...(token && { Authorization: `Bearer ${token}` }),
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -125,8 +113,9 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    // Our token was refused: the session is over, so log out everywhere in the app.
-    if (response.status === 401 && token) tokenStore.set(null);
+    // The session is over (expired, logged out elsewhere, or removed by an admin). A wrong
+    // password at login is a 401 too, but there was no session to end.
+    if (response.status === 401 && path !== '/api/auth/login') listeners.forEach((l) => l());
     throw await toApiError(response);
   }
   if (response.status === 204) return undefined as T;

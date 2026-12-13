@@ -65,7 +65,7 @@ export function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            onClick={logout}
+            onClick={() => void logout()}
             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-surface-2"
           >
             <LogOut aria-hidden className="size-4" /> Log out
