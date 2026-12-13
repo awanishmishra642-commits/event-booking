@@ -23,6 +23,16 @@ export function RequireAdmin() {
   return user?.role === 'ADMIN' ? <Outlet /> : <Navigate to="/" replace />;
 }
 
+/** Staff pages: support agents and admins. The API enforces this too. */
+export function RequireStaff() {
+  const { user } = useAuth();
+  return user?.role === 'SUPPORT' || user?.role === 'ADMIN' ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/" replace />
+  );
+}
+
 /** Login/register: a logged-in user goes straight on to where they were heading. */
 export function GuestOnly() {
   const { status } = useAuth();

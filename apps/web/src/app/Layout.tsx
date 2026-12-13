@@ -1,4 +1,4 @@
-import { CalendarDays, Moon, ShieldCheck, Sun, Ticket } from 'lucide-react';
+import { CalendarDays, Inbox, LifeBuoy, Moon, ShieldCheck, Sun, Ticket } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../features/auth/AuthContext';
@@ -42,6 +42,16 @@ export function Layout() {
               <Ticket aria-hidden className={navIcon} />
               My bookings
             </NavLink>
+            <NavLink to="/support" end className={navClass}>
+              <LifeBuoy aria-hidden className={navIcon} />
+              Support
+            </NavLink>
+            {(user?.role === 'SUPPORT' || user?.role === 'ADMIN') && (
+              <NavLink to="/support/inbox" className={navClass}>
+                <Inbox aria-hidden className={navIcon} />
+                Inbox
+              </NavLink>
+            )}
             {user?.role === 'ADMIN' && (
               <NavLink to="/admin" className={navClass}>
                 <ShieldCheck aria-hidden className={navIcon} />

@@ -1,11 +1,13 @@
 import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router';
 import { Spinner } from '../components/ui/Spinner';
-import { GuestOnly, RequireAdmin, RequireAuth } from '../features/auth/guards';
+import { GuestOnly, RequireAdmin, RequireAuth, RequireStaff } from '../features/auth/guards';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { MyBookingsPage } from '../features/bookings/MyBookingsPage';
 import { EventsPage } from '../features/events/EventsPage';
+import { SupportInboxPage } from '../features/support/SupportInboxPage';
+import { SupportPage } from '../features/support/SupportPage';
 import { Layout } from './Layout';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -32,6 +34,11 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <EventsPage /> },
           { path: 'bookings', element: <MyBookingsPage /> },
+          { path: 'support', element: <SupportPage /> },
+          {
+            element: <RequireStaff />,
+            children: [{ path: 'support/inbox', element: <SupportInboxPage /> }],
+          },
           {
             element: <RequireAdmin />,
             children: [

@@ -116,7 +116,23 @@ export function BookingDialog({ event, onClose }: { event: TicketEvent; onClose:
           </p>
 
           <div className="mt-6 space-y-4">
-            {book.isError && <Alert>{book.error.message}</Alert>}
+            {book.isError && (
+              <Alert>
+                {book.error.message}
+                {book.error instanceof ApiError && book.error.code === 'TICKET_LIMIT_REACHED' && (
+                  <>
+                    {' '}
+                    <Link
+                      to={`/support?event=${event.id}`}
+                      onClick={onClose}
+                      className="font-semibold underline"
+                    >
+                      Ask for a group booking
+                    </Link>
+                  </>
+                )}
+              </Alert>
+            )}
             <div>
               <label htmlFor="tickets" className="mb-1.5 block text-sm font-medium">
                 Tickets
