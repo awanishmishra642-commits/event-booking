@@ -5,6 +5,7 @@ import { GuestOnly, RequireAdmin, RequireAuth, RequireStaff } from '../features/
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { MyBookingsPage } from '../features/bookings/MyBookingsPage';
+import { EventPage } from '../features/events/EventPage';
 import { EventsPage } from '../features/events/EventsPage';
 import { SupportInboxPage } from '../features/support/SupportInboxPage';
 import { SupportPage } from '../features/support/SupportPage';
@@ -30,12 +31,14 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/',
-    element: <RequireAuth />,
+    element: <Layout />,
     children: [
+      // Public: anyone can browse and share events.
+      { index: true, element: <EventsPage /> },
+      { path: 'events/:id', element: <EventPage /> },
       {
-        element: <Layout />,
+        element: <RequireAuth />,
         children: [
-          { index: true, element: <EventsPage /> },
           { path: 'bookings', element: <MyBookingsPage /> },
           { path: 'support', element: <SupportPage /> },
           {

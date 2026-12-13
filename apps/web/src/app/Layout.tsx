@@ -1,5 +1,5 @@
 import { CalendarDays, Inbox, LifeBuoy, Moon, ShieldCheck, Sun, Ticket } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../features/auth/AuthContext';
 import { useTheme } from '../hooks/useTheme';
@@ -16,7 +16,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 const navIcon = 'size-5 sm:hidden';
 
 export function Layout() {
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const { theme, toggle } = useTheme();
   return (
     <div className="min-h-dvh">
@@ -38,14 +38,18 @@ export function Layout() {
               <CalendarDays aria-hidden className={navIcon} />
               Events
             </NavLink>
-            <NavLink to="/bookings" className={navClass}>
-              <Ticket aria-hidden className={navIcon} />
-              My bookings
-            </NavLink>
-            <NavLink to="/support" end className={navClass}>
-              <LifeBuoy aria-hidden className={navIcon} />
-              Support
-            </NavLink>
+            {user && (
+              <>
+                <NavLink to="/bookings" className={navClass}>
+                  <Ticket aria-hidden className={navIcon} />
+                  My bookings
+                </NavLink>
+                <NavLink to="/support" end className={navClass}>
+                  <LifeBuoy aria-hidden className={navIcon} />
+                  Support
+                </NavLink>
+              </>
+            )}
             {(user?.role === 'SUPPORT' || user?.role === 'ADMIN') && (
               <NavLink to="/support/inbox" className={navClass}>
                 <Inbox aria-hidden className={navIcon} />
@@ -73,7 +77,26 @@ export function Layout() {
                 <Moon aria-hidden className="size-5" />
               )}
             </button>
-            <AccountMenu />
+            {user ? (
+              <AccountMenu />
+            ) : (
+              status === 'anonymous' && (
+                <span className="ml-1 flex items-center gap-1">
+                  <Link
+                    to="/login"
+                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-muted hover:text-ink"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-bg hover:opacity-90"
+                  >
+                    Sign up
+                  </Link>
+                </span>
+              )
+            )}
           </div>
         </div>
       </header>

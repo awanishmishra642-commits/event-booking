@@ -8,11 +8,10 @@ import type { EventService } from './event.service.js';
 
 const eventId = (raw: string | undefined) => parseIdOr404(raw, 'Event not found');
 
-/** /api/events. All routes need a logged-in user; writes need ADMIN. */
+/** /api/events. Anyone may browse (so events can be shared and found); writes need ADMIN. */
 export function eventsRouter(events: EventService, tokens: TokenService): Router {
   const router = Router();
-  const adminOnly = requireRole('ADMIN');
-  router.use(requireAuth(tokens));
+  const adminOnly = [requireAuth(tokens), requireRole('ADMIN')];
 
   // Listing is a search with no filters, so both paths share one handler.
   // '/search' is registered before '/:id' so it is never mistaken for an id.

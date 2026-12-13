@@ -1,29 +1,30 @@
 import { CalendarX2, SearchX } from 'lucide-react';
-import { useState } from 'react';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Pagination } from '../../components/Pagination';
 import { Button } from '../../components/ui/Button';
 import { pluralize } from '../../lib/format';
-import type { TicketEvent } from '../../lib/types';
 import { useAuth } from '../auth/AuthContext';
 import { BookingDialog } from '../bookings/BookingDialog';
 import { EventCard, EventCardSkeleton } from './EventCard';
 import { EventFilters } from './EventFilters';
 import { useEventFilters } from './useEventFilters';
 import { useEventSearch } from './useEventSearch';
+import { useStartBooking } from './useStartBooking';
 
 export function EventsPage() {
   const { user } = useAuth();
   const { filters, page, hasFilters, setFilter, setPage, clear } = useEventFilters();
   const search = useEventSearch(filters, page);
   const firstName = user?.name.split(' ')[0];
-  const [booking, setBooking] = useState<TicketEvent | null>(null);
+  const { booking, start, close } = useStartBooking();
 
   return (
     <div className="space-y-8">
       <header>
-        <p className="font-semibold text-accent">Hi {firstName} 👋</p>
+        <p className="font-semibold text-accent">
+          {firstName ? `Hi ${firstName} 👋` : 'Welcome to Stubly 👋'}
+        </p>
         <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">Upcoming events</h1>
         <p className="mt-2 text-lg text-muted">Find something worth leaving the house for.</p>
       </header>
@@ -64,7 +65,7 @@ export function EventsPage() {
               className={`grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${search.isPlaceholderData ? 'opacity-60' : ''}`}
             >
               {search.data.data.map((event) => (
-                <EventCard key={event.id} event={event} onBook={setBooking} />
+                <EventCard key={event.id} event={event} onBook={start} />
               ))}
             </div>
             <Pagination page={page} totalPages={search.data.meta.totalPages} onChange={setPage} />
@@ -72,7 +73,7 @@ export function EventsPage() {
         )}
       </section>
 
-      {booking && <BookingDialog event={booking} onClose={() => setBooking(null)} />}
+      {booking && <BookingDialog event={booking} onClose={close} />}
     </div>
   );
 }

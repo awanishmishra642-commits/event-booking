@@ -1,5 +1,6 @@
 import { MapPin, Ticket } from 'lucide-react';
 import { useId } from 'react';
+import { Link } from 'react-router';
 import { ApproxPrice } from '../../components/Price';
 import { Button } from '../../components/ui/Button';
 import {
@@ -18,7 +19,7 @@ import { useViewer } from '../../lib/viewer';
 
 export const LOW_SEATS = 10;
 
-function Availability({ seats }: { seats: number }) {
+export function Availability({ seats }: { seats: number }) {
   if (seats === 0) return null; // the disabled "Sold out" button says it
   if (seats <= LOW_SEATS)
     return (
@@ -69,7 +70,9 @@ export function EventCard({
           <span className="font-mono text-xs text-muted">{event.code}</span>
         </div>
         <h2 id={titleId} className="line-clamp-2 text-xl font-bold leading-snug">
-          {event.name}
+          <Link to={`/events/${event.id}`} className="hover:underline">
+            {event.name}
+          </Link>
         </h2>
         <div className="space-y-1 text-sm text-muted">
           <p>
