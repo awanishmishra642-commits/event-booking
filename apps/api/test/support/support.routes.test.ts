@@ -67,7 +67,6 @@ describe('/api/support/requests', () => {
     it.each([
       ['no event', { ...bulk }, 'eventId'],
       ['10 or fewer tickets', { ...bulk, tickets: 10 }, 'tickets'],
-      ['no account email', { ...bulk, contactEmail: undefined }, 'contactEmail'],
       ['a malformed account email', { ...bulk, contactEmail: 'nope' }, 'contactEmail'],
       ['an empty message', { ...bulk, message: '  ' }, 'message'],
     ])('rejects a bulk request with %s', async (_case, body, field) => {
@@ -222,6 +221,51 @@ describe('/api/support/requests', () => {
       const again = await post(`/${created.id}/book`, AS_SUPPORT);
       expect(again.status).toBe(409);
       expect(again.body.error.code).toBe('SUPPORT_REQUEST_STATE');
+    });
+
+    it('without an account email, books on the account of whoever asked', async () => {
+      const { body: created } = await ask(asAlice, { ...bulk, eventId, contactEmail: undefined });
+      expect(created.contactEmail).toBeNull();
+
+      const res = await post(`/${created.id}/book`, AS_SUPPORT);
+
+      expect(res.status).toBe(200);
+      expect(res.body.messages.at(-1).body).toBe(
+        'Booked 40 tickets for Big Gig on alice@example.com.',
+      );
+      const mine = await request(ctx.app).get('/api/bookings/me').set(asAlice);
+      expect(mine.body.data).toEqual([expect.objectContaining({ tickets: 40 })]);
+    });
+
+    it('lets support change the number of tickets and the account before booking', async () => {
+      const { body: created } = await askBulk();
+
+      const res = await post(`/${created.id}/book`, AS_SUPPORT, {
+        tickets: 22,
+        email: ' BOB@example.com ',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.messages.at(-1).body).toBe(
+        'Booked 22 tickets for Big Gig on bob@example.com.',
+      );
+      const bob = await request(ctx.app).get('/api/bookings/me').set(asBob);
+      expect(bob.body.data).toEqual([expect.objectContaining({ tickets: 22 })]);
+      const alice = await request(ctx.app).get('/api/bookings/me').set(asAlice);
+      expect(alice.body.data).toEqual([]);
+    });
+
+    it.each([
+      ['no tickets', { tickets: 0 }, 'tickets'],
+      ['part of a ticket', { tickets: 2.5 }, 'tickets'],
+      ['a malformed email', { email: 'nope' }, 'email'],
+    ])('rejects booking with %s', async (_case, body, field) => {
+      const { body: created } = await askBulk();
+
+      const res = await post(`/${created.id}/book`, AS_SUPPORT, body);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.fields.map((f: { field: string }) => f.field)).toContain(field);
     });
 
     it('can book for another registered account', async () => {
