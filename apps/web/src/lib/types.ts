@@ -1,6 +1,7 @@
 /** Shapes returned by the Stubly API. Dates arrive as ISO strings. */
 
-export type Role = 'USER' | 'ADMIN';
+/** SUPPORT staff answer customers' support requests; an admin creates their accounts. */
+export type Role = 'USER' | 'ADMIN' | 'SUPPORT';
 
 export interface User {
   id: string;
@@ -54,4 +55,24 @@ export interface Booking {
 export interface MyBooking extends Booking {
   event: Pick<TicketEvent, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt' | 'timezone'>;
   canCancel: boolean;
+}
+
+export type SupportRequestKind = 'BULK_BOOKING' | 'GENERAL';
+export type SupportRequestStatus = 'OPEN' | 'RESOLVED';
+
+export interface SupportRequest {
+  id: string;
+  userId: string;
+  kind: SupportRequestKind;
+  eventId: string | null;
+  tickets: number | null;
+  message: string;
+  status: SupportRequestStatus;
+  /** Support's reply, shown to the customer. */
+  response: string | null;
+  handledById: string | null;
+  createdAt: string;
+  updatedAt: string;
+  event: Pick<TicketEvent, 'id' | 'code' | 'name'> | null;
+  user: Pick<User, 'id' | 'name' | 'email'>;
 }
