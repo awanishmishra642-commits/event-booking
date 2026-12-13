@@ -15,7 +15,7 @@ export function useTestDatabase() {
 
   beforeEach(async () => {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE TABLE support_requests, bookings, events, users RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE support_messages, support_requests, bookings, events, users RESTART IDENTITY CASCADE',
     );
   });
 

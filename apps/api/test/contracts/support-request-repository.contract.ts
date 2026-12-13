@@ -8,9 +8,13 @@ export interface SupportRepos {
   requests: SupportRequestRepository;
   /** Creates a user (real rows for foreign keys) and returns its id. */
   createUser: (name?: string) => Promise<string>;
+  /** Creates a confirmed booking (real row for the foreign key) and returns its id. */
+  createBooking: (userId: string, eventId: string) => Promise<string>;
 }
 
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+
+const general = { kind: 'GENERAL' as const, eventId: null, tickets: null, contactEmail: null };
 
 /** Behaviour every SupportRequestRepository must have (fake and PostgreSQL). */
 export function supportRequestRepositoryContract(
@@ -21,9 +25,10 @@ export function supportRequestRepositoryContract(
     let events: EventRepository;
     let requests: SupportRequestRepository;
     let createUser: SupportRepos['createUser'];
+    let createBooking: SupportRepos['createBooking'];
 
     beforeEach(async () => {
-      ({ events, requests, createUser } = await makeRepos());
+      ({ events, requests, createUser, createBooking } = await makeRepos());
     });
 
     it('stores a request and lists it for its author, newest first, with the event', async () => {
@@ -31,10 +36,8 @@ export function supportRequestRepositoryContract(
       const event = await events.create(anEvent({ code: 'BIG-GIG', name: 'Big Gig' }));
 
       const first = await requests.create({
+        ...general,
         userId: alice,
-        kind: 'GENERAL',
-        eventId: null,
-        tickets: null,
         message: 'Is there parking?',
         now: NOW,
       });
@@ -43,6 +46,7 @@ export function supportRequestRepositoryContract(
         kind: 'BULK_BOOKING',
         eventId: event.id,
         tickets: 40,
+        contactEmail: 'team@example.com',
         message: 'Company outing',
         now: later(5),
       });
@@ -53,16 +57,18 @@ export function supportRequestRepositoryContract(
         kind: 'BULK_BOOKING',
         eventId: event.id,
         tickets: 40,
+        contactEmail: 'team@example.com',
         message: 'Company outing',
         status: 'OPEN',
-        response: null,
         handledById: null,
+        bookingId: null,
         createdAt: later(5),
         updatedAt: later(5),
       });
       const mine = await requests.listForUser(alice);
       expect(mine.map((r) => r.id)).toEqual([second.id, first.id]);
       expect(mine[0]?.event).toEqual({ id: event.id, code: 'BIG-GIG', name: 'Big Gig' });
+      expect(mine[0]?.messages).toEqual([]);
       expect(mine[1]?.event).toBeNull();
       await expect(requests.listForUser(await createUser())).resolves.toEqual([]);
     });
@@ -70,15 +76,14 @@ export function supportRequestRepositoryContract(
     it('lists by status for staff, oldest first, with who asked', async () => {
       const alice = await createUser('Alice');
       const bob = await createUser('Bob');
-      const base = { kind: 'GENERAL' as const, eventId: null, tickets: null, message: 'Hi' };
-      const old = await requests.create({ ...base, userId: bob, now: NOW });
-      const recent = await requests.create({ ...base, userId: alice, now: later(10) });
-      await requests.update(recent.id, {
-        status: 'RESOLVED',
-        response: 'Done',
-        handledById: bob,
-        now: later(20),
+      const old = await requests.create({ ...general, message: 'Hi', userId: bob, now: NOW });
+      const recent = await requests.create({
+        ...general,
+        message: 'Hi',
+        userId: alice,
+        now: later(10),
       });
+      await requests.update(recent.id, { status: 'RESOLVED', handledById: bob, now: later(20) });
 
       const open = await requests.list({ status: 'OPEN' });
       expect(open.map((r) => r.id)).toEqual([old.id]);
@@ -86,34 +91,83 @@ export function supportRequestRepositoryContract(
       expect((await requests.list({})).map((r) => r.id)).toEqual([old.id, recent.id]);
     });
 
-    it('updates status and the staff reply, and reports unknown ids', async () => {
+    it('keeps the conversation in order, with who wrote each message', async () => {
       const alice = await createUser('Alice');
       const agent = await createUser('Agent');
       const request = await requests.create({
+        ...general,
         userId: alice,
-        kind: 'GENERAL',
-        eventId: null,
-        tickets: null,
+        message: 'Hi',
+        now: NOW,
+      });
+
+      const reply = await requests.addMessage({
+        requestId: request.id,
+        authorId: agent,
+        fromStaff: true,
+        body: 'Which booking?',
+        now: later(1),
+      });
+      await requests.addMessage({
+        requestId: request.id,
+        authorId: alice,
+        fromStaff: false,
+        body: 'The jazz one',
+        now: later(2),
+      });
+
+      expect(reply).toEqual({
+        id: expect.any(String),
+        body: 'Which booking?',
+        fromStaff: true,
+        author: { id: agent, name: 'Agent' },
+        createdAt: later(1),
+      });
+      const [thread] = await requests.listForUser(alice);
+      expect(thread?.messages.map((m) => [m.author.name, m.body])).toEqual([
+        ['Agent', 'Which booking?'],
+        ['Alice', 'The jazz one'],
+      ]);
+      expect(thread?.updatedAt).toEqual(later(2));
+      await expect(
+        requests.addMessage({
+          requestId: '00000000-0000-0000-0000-000000000000',
+          authorId: alice,
+          fromStaff: false,
+          body: 'x',
+          now: NOW,
+        }),
+      ).resolves.toBeNull();
+    });
+
+    it('updates status, handler and the booking made, and reports unknown ids', async () => {
+      const alice = await createUser('Alice');
+      const agent = await createUser('Agent');
+      const event = await events.create(anEvent({ code: 'BIG-GIG' }));
+      const bookingId = await createBooking(alice, event.id);
+      const request = await requests.create({
+        ...general,
+        userId: alice,
         message: 'Hi',
         now: NOW,
       });
 
       const updated = await requests.update(request.id, {
-        status: 'RESOLVED',
-        response: 'Booked 40 seats for you.',
+        status: 'CLOSED',
         handledById: agent,
+        bookingId,
         now: later(30),
       });
 
       expect(updated).toMatchObject({
-        status: 'RESOLVED',
-        response: 'Booked 40 seats for you.',
+        status: 'CLOSED',
         handledById: agent,
+        bookingId,
         updatedAt: later(30),
       });
       await expect(requests.findById(request.id)).resolves.toEqual(updated);
       await expect(
-        requests.update('00000000-0000-0000-0000-000000000000', { handledById: agent, now: NOW }),
+        requests.update('00000000-0000-0000-0000-000000000000', { status: 'OPEN', now: NOW }),
       ).resolves.toBeNull();
     });
   });
