@@ -15,5 +15,13 @@ describeWithDb('PostgreSQL', () => {
           data: { name: 'Test', email: `${randomUUID()}@example.com`, passwordHash: 'x' },
         })
       ).id,
+    createSupportRequest: async (userId, eventId) =>
+      (
+        await prisma.supportRequest.create({
+          data: { userId, eventId, kind: 'BULK_BOOKING', tickets: 30, message: 'Group' },
+        })
+      ).id,
+    supportRequestBookingId: async (id) =>
+      (await prisma.supportRequest.findUnique({ where: { id } }))?.bookingId ?? null,
   }));
 });

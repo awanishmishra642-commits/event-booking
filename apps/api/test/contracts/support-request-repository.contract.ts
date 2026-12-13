@@ -31,6 +31,28 @@ export function supportRequestRepositoryContract(
       ({ events, requests, createUser, createBooking } = await makeRepos());
     });
 
+    it('changes status only from the expected statuses, once, even when racing', async () => {
+      const alice = await createUser('Alice');
+      const { id } = await requests.create({
+        ...general,
+        userId: alice,
+        message: 'Help',
+        now: NOW,
+      });
+
+      const results = await Promise.all(
+        Array.from({ length: 3 }, () =>
+          requests.update(id, { status: 'RESOLVED', from: ['OPEN'], now: later(1) }),
+        ),
+      );
+
+      expect(results.filter((r) => r !== null)).toHaveLength(1);
+      expect(await requests.update(id, { status: 'CLOSED', from: ['OPEN'], now: later(2) })).toBe(
+        null,
+      );
+      expect((await requests.findById(id))?.status).toBe('RESOLVED');
+    });
+
     it('stores a request and lists it for its author, newest first, with the event', async () => {
       const alice = await createUser('Alice');
       const event = await events.create(anEvent({ code: 'BIG-GIG', name: 'Big Gig' }));

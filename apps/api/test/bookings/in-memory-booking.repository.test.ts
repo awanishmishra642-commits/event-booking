@@ -10,5 +10,25 @@ bookingRepositoryContract('InMemoryBookingRepository', async () => {
     events: new InMemoryEventRepository(store),
     bookings: new InMemoryBookingRepository(store),
     createUser: async () => randomUUID(),
+    createSupportRequest: async (userId, eventId) => {
+      const id = randomUUID();
+      store.supportRequests.push({
+        id,
+        userId,
+        kind: 'BULK_BOOKING',
+        eventId,
+        tickets: 30,
+        contactEmail: null,
+        message: 'Group',
+        status: 'OPEN',
+        handledById: null,
+        bookingId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      return id;
+    },
+    supportRequestBookingId: async (id) =>
+      store.supportRequests.find((r) => r.id === id)?.bookingId ?? null,
   };
 });

@@ -11,6 +11,10 @@ export interface BookingRepos {
   bookings: BookingRepository;
   /** Creates a user (real rows are needed for foreign keys) and returns its id. */
   createUser: () => Promise<string>;
+  /** Creates an open group-booking request by the user for the event; returns its id. */
+  createSupportRequest: (userId: string, eventId: string) => Promise<string>;
+  /** The booking linked to a support request, if any. */
+  supportRequestBookingId: (id: string) => Promise<string | null>;
 }
 
 const minutesAfter = (date: Date, minutes: number) => new Date(date.getTime() + minutes * 60_000);
@@ -30,10 +34,13 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
     let events: EventRepository;
     let bookings: BookingRepository;
     let createUser: () => Promise<string>;
+    let createSupportRequest: BookingRepos['createSupportRequest'];
+    let supportRequestBookingId: BookingRepos['supportRequestBookingId'];
     let alice: string;
 
     beforeEach(async () => {
-      ({ events, bookings, createUser } = await makeRepos());
+      ({ events, bookings, createUser, createSupportRequest, supportRequestBookingId } =
+        await makeRepos());
       alice = await createUser();
     });
 
@@ -171,6 +178,51 @@ export function bookingRepositoryContract(name: string, makeRepos: () => Promise
         const sold = outcomes.reduce((sum, o) => sum + (o.ok ? o.booking.tickets : 0), 0);
         expect(sold).toBeLessThanOrEqual(20);
         expect(await seatsLeft(event.id)).toBe(20 - sold);
+      });
+    });
+
+    describe('booking for a support request', () => {
+      it('links the booking to the request in the same step', async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+        const request = await createSupportRequest(alice, event.id);
+
+        const booking = booked(
+          await bookings.book({
+            userId: alice,
+            eventId: event.id,
+            tickets: 30,
+            now: NOW,
+            forSupportRequestId: request,
+          }),
+        );
+
+        expect(await supportRequestBookingId(request)).toBe(booking.id);
+      });
+
+      it('books a request once when staff race, even for different accounts', async () => {
+        const event = await events.create(anEvent({ seatsAvailable: 100 }));
+        const request = await createSupportRequest(alice, event.id);
+        const bob = await createUser();
+
+        const outcomes = await Promise.all(
+          Array.from({ length: 6 }, (_, i) =>
+            bookings.book({
+              userId: i % 2 ? bob : alice,
+              eventId: event.id,
+              tickets: 10,
+              now: NOW,
+              forSupportRequestId: request,
+            }),
+          ),
+        );
+
+        const won = outcomes.filter((o) => o.ok);
+        expect(won).toHaveLength(1);
+        expect(outcomes.filter((o) => !o.ok).map((o) => !o.ok && o.reason)).toEqual(
+          Array(5).fill('SUPPORT_REQUEST_BOOKED'),
+        );
+        expect(await seatsLeft(event.id)).toBe(90);
+        expect(await supportRequestBookingId(request)).toBe(booked(won[0]!).id);
       });
     });
 

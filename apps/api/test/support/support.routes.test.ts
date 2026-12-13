@@ -305,4 +305,57 @@ describe('/api/support/requests', () => {
       expect((await post(`/${question.id}/book`, AS_SUPPORT)).status).toBe(409);
     });
   });
+
+  describe('when two people act at the same moment', () => {
+    it('books a group request once, even if agents pick different accounts', async () => {
+      const { body: created } = await askBulk();
+
+      const results = await Promise.all([
+        post(`/${created.id}/book`, AS_SUPPORT),
+        post(`/${created.id}/book`, AS_SUPPORT, { email: 'bob@example.com' }),
+        post(`/${created.id}/book`, AS_SUPPORT),
+      ]);
+
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+      const alice = await request(ctx.app).get('/api/bookings/me').set(asAlice);
+      const bob = await request(ctx.app).get('/api/bookings/me').set(asBob);
+      expect(alice.body.data.length + bob.body.data.length).toBe(1);
+      const event = await request(ctx.app).get(`/api/events/${eventId}`).set(asAlice);
+      expect(event.body.seatsAvailable).toBe(960);
+      const mine = await request(ctx.app).get('/api/support/requests/mine').set(asAlice);
+      expect(
+        mine.body[0].messages.filter((m: { body: string }) => m.body.startsWith('Booked')),
+      ).toHaveLength(1);
+    });
+
+    it('resolves a request once', async () => {
+      const { body: created } = await askGeneral();
+
+      const results = await Promise.all([
+        post(`/${created.id}/resolve`, AS_SUPPORT),
+        post(`/${created.id}/resolve`, AS_SUPPORT),
+      ]);
+
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    });
+
+    it('takes one answer when "yes" and "no" arrive together', async () => {
+      const { body: created } = await askGeneral();
+      await post(`/${created.id}/resolve`, AS_SUPPORT);
+
+      const results = await Promise.all([
+        post(`/${created.id}/feedback`, asAlice, { resolved: true }),
+        post(`/${created.id}/feedback`, asAlice, { resolved: false, message: 'Still broken' }),
+      ]);
+
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      const mine = await request(ctx.app).get('/api/support/requests/mine').set(asAlice);
+      const winner = results.find((r) => r.status === 200)!.body;
+      expect(mine.body[0].status).toBe(winner.status);
+      // A losing "no" must not leave its message behind.
+      expect(mine.body[0].messages.some((m: { body: string }) => m.body === 'Still broken')).toBe(
+        winner.status === 'OPEN',
+      );
+    });
+  });
 });
