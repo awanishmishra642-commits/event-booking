@@ -34,16 +34,23 @@ export class AuthService {
     private readonly users: UserRepository,
     private readonly hasher: PasswordHasher,
     private readonly tokens: TokenService,
+    /** Emails the new user a link to confirm their address. */
+    private readonly verification?: { sendVerification(userId: string): Promise<void> },
   ) {}
 
   async register(input: RegisterInput): Promise<AuthResult> {
     // Role is never taken from input: self-registration can only ever create a USER.
-    return this.issue(await this.createAccount(input, 'USER'));
+    const user = await this.createAccount(input, 'USER');
+    void this.verification?.sendVerification(user.id); // never fails the sign-up
+    return this.issue(user);
   }
 
-  /** An admin creates a support agent; the agent logs in with the password the admin set. */
+  /**
+   * An admin creates a support agent; the agent logs in with the password the admin set.
+   * The admin vouches for the address, so it counts as verified.
+   */
   async createSupportAgent(input: RegisterInput): Promise<PublicUser> {
-    return this.createAccount(input, 'SUPPORT');
+    return this.createAccount(input, 'SUPPORT', new Date());
   }
 
   /**
@@ -67,6 +74,7 @@ export class AuthService {
   private async createAccount(
     { name, email, password }: RegisterInput,
     role: Role,
+    emailVerifiedAt: Date | null = null,
   ): Promise<PublicUser> {
     const normalisedEmail = normaliseEmail(email);
     if (await this.users.findByEmail(normalisedEmail)) {
@@ -77,6 +85,7 @@ export class AuthService {
       email: normalisedEmail,
       passwordHash: await this.hasher.hash(password),
       role,
+      emailVerifiedAt,
     });
     return toPublicUser(user);
   }

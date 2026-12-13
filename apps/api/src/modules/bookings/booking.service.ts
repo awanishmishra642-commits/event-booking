@@ -1,3 +1,4 @@
+import { noNotifications, type Notifications } from '../account/notifications.js';
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { fromMinor } from '../../shared/money.js';
@@ -95,6 +96,7 @@ export class BookingService {
   constructor(
     private readonly bookings: BookingRepository,
     private readonly clock: Clock,
+    private readonly notifications: Notifications = noNotifications,
   ) {}
 
   async book(
@@ -112,6 +114,7 @@ export class BookingService {
       maxTicketsPerUser: MAX_TICKETS_PER_PERSON,
     });
     if (!outcome.ok) throw bookingError(outcome, tickets);
+    if (!outcome.replayed) this.notifications.bookingConfirmed({ userId, eventId, tickets });
     return { booking: toBookingView(outcome.booking), replayed: outcome.replayed };
   }
 
@@ -135,6 +138,7 @@ export class BookingService {
       forSupportRequestId,
     });
     if (!outcome.ok) throw bookingError(outcome, tickets);
+    this.notifications.bookingConfirmed({ userId: customerId, eventId, tickets });
     return toBookingView(outcome.booking);
   }
 

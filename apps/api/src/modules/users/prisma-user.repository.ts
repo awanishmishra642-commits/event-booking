@@ -9,6 +9,7 @@ const userFields = {
   email: true,
   passwordHash: true,
   role: true,
+  emailVerifiedAt: true,
   createdAt: true,
 } as const;
 
@@ -38,6 +39,18 @@ export class PrismaUserRepository implements UserRepository {
   async setRole(id: string, role: Role): Promise<UserRecord | null> {
     const { count } = await this.db.user.updateMany({ where: { id }, data: { role } });
     return count ? this.findById(id) : null;
+  }
+
+  async markEmailVerified(id: string, at: Date): Promise<void> {
+    // Keep the first verification time.
+    await this.db.user.updateMany({
+      where: { id, emailVerifiedAt: null },
+      data: { emailVerifiedAt: at },
+    });
+  }
+
+  async setPasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.db.user.updateMany({ where: { id }, data: { passwordHash } });
   }
 
   listByRoles(roles: Role[]): Promise<UserRecord[]> {

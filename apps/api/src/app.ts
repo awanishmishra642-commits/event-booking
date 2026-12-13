@@ -4,9 +4,12 @@ import express, {
   type Express,
   type NextFunction,
   type Request,
+  type RequestHandler,
   type Response,
   type Router,
 } from 'express';
+import { accountRouter } from './modules/account/account.routes.js';
+import type { AccountService } from './modules/account/account.service.js';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
@@ -43,6 +46,7 @@ export interface AppDependencies {
   geoService: GeoService;
   ratesService: RatesService;
   supportService: SupportService;
+  accountService: AccountService;
   tokenService: TokenService;
   corsOrigins: string[];
   /** Per-IP limit for login/register, to slow down password guessing. */
@@ -55,6 +59,8 @@ export interface AppDependencies {
   trustProxy?: boolean;
   /** Built web app folder. When set, this one service also serves the SPA (same origin). */
   webDistDir?: string;
+  /** Customers must confirm their email before booking or contacting support. */
+  requireVerifiedEmail?: boolean;
   /** Session cookie settings; defaults suit local development (not Secure, 30-day remember). */
   sessionCookie?: SessionCookieOptions;
 }
@@ -89,6 +95,7 @@ export function createApp({
   geoService,
   ratesService,
   supportService,
+  accountService,
   tokenService,
   corsOrigins,
   authRateLimit,
@@ -97,6 +104,7 @@ export function createApp({
   sessionCookie = { secure: false, rememberMaxAgeMs: 30 * 86_400_000 },
   actionRateLimit = { windowMs: 10 * 60_000, limit: 30 },
   supportRequestRateLimit = { windowMs: 60 * 60_000, limit: 5 },
+  requireVerifiedEmail = false,
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -138,6 +146,20 @@ export function createApp({
   // Abuse limits on customer actions. requireAuth runs first so the limit is per account;
   // the routers below reuse the verified session.
   const signedIn = requireAuth(tokenService);
+  /** Customers with an unconfirmed email can browse but not book or open requests. */
+  const verifiedCustomer: RequestHandler = async (req, _res, next) => {
+    if (requireVerifiedEmail && req.auth?.role === 'USER') {
+      const user = await authService.getProfile(req.auth.userId);
+      if (!user.emailVerified) {
+        throw new AppError(
+          'EMAIL_NOT_VERIFIED',
+          'Please confirm your email address first. We sent you a link.',
+        );
+      }
+    }
+    next();
+  };
+  app.post('/api/events/:id/book', signedIn, verifiedCustomer);
   app.post(
     [
       '/api/events/:id/book',
@@ -148,9 +170,23 @@ export function createApp({
     signedIn,
     perCustomer(actionRateLimit),
   );
-  app.post('/api/support/requests', signedIn, perCustomer(supportRequestRateLimit));
+  app.post(
+    '/api/support/requests',
+    signedIn,
+    verifiedCustomer,
+    perCustomer(supportRequestRateLimit),
+  );
   // Only the credential endpoints are limited; /me is called on every page load.
-  app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
+  app.use(
+    [
+      '/api/auth/login',
+      '/api/auth/register',
+      '/api/auth/forgot-password',
+      '/api/auth/reset-password',
+    ],
+    authLimiter,
+  );
+  app.use('/api/auth', accountRouter(accountService, tokenService));
   app.use('/api/auth', authRouter(authService, tokenService, sessionCookie));
   // Booking routes span /api/events/:id/book and /api/bookings, so they mount at /api.
   app.use('/api', bookingsRouter(bookingService, tokenService));

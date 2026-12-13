@@ -7,13 +7,18 @@ export interface UserRecord {
   email: string;
   passwordHash: string;
   role: Role;
+  /** When the user proved they own the address; null until then. */
+  emailVerifiedAt: Date | null;
   createdAt: Date;
 }
 
-export type NewUser = Pick<UserRecord, 'name' | 'email' | 'passwordHash' | 'role'>;
+export type NewUser = Pick<UserRecord, 'name' | 'email' | 'passwordHash' | 'role'> &
+  Partial<Pick<UserRecord, 'emailVerifiedAt'>>;
 
 /** The safe, client-facing view of a user. */
-export type PublicUser = Omit<UserRecord, 'passwordHash'>;
+export type PublicUser = Omit<UserRecord, 'passwordHash' | 'emailVerifiedAt'> & {
+  emailVerified: boolean;
+};
 
 /**
  * Persistence port for users. `create` must reject a duplicate email with
@@ -27,8 +32,14 @@ export interface UserRepository {
   listByRoles(roles: Role[]): Promise<UserRecord[]>;
   /** Null when no such user. */
   setRole(id: string, role: Role): Promise<UserRecord | null>;
+  markEmailVerified(id: string, at: Date): Promise<void>;
+  setPasswordHash(id: string, passwordHash: string): Promise<void>;
 }
 
-export function toPublicUser({ passwordHash: _hidden, ...user }: UserRecord): PublicUser {
-  return user;
+export function toPublicUser({
+  passwordHash: _hidden,
+  emailVerifiedAt,
+  ...user
+}: UserRecord): PublicUser {
+  return { ...user, emailVerified: emailVerifiedAt !== null };
 }

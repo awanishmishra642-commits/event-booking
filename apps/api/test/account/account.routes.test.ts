@@ -105,11 +105,12 @@ describe('account emails', () => {
 
       const login = (password: string) =>
         request(ctx.app).post('/api/auth/login').send({ email: alice.email, password });
+      // Old sessions end (checked before logging in again: fake tokens repeat).
+      expect((await request(ctx.app).get('/api/auth/me').set(asAlice)).status).toBe(401);
       expect((await login(alice.password)).status).toBe(401);
       const fresh = await login('Brand-new-pass1');
       expect(fresh.status).toBe(200);
       expect(fresh.body.user.emailVerified).toBe(true); // the link proved the address
-      expect((await request(ctx.app).get('/api/auth/me').set(asAlice)).status).toBe(401);
     });
 
     it('answers the same for unknown emails, and sends nothing', async () => {

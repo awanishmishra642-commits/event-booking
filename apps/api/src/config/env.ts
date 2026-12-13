@@ -24,6 +24,13 @@ const envSchema = z.object({
   ACTION_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(10),
   /** Support requests a customer may open per hour. */
   SUPPORT_REQUEST_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(5),
+  /** Resend API key. Without it, emails are only logged (and not required). */
+  RESEND_API_KEY: z.string().trim().min(1).optional(),
+  MAIL_FROM: z.string().trim().min(3).default('Stubly <onboarding@resend.dev>'),
+  /** Public address of the web app, used in email links. Defaults to the first CORS origin. */
+  APP_URL: z.url().optional(),
+  /** Customers must confirm their email before booking. Defaults to on when email is set up. */
+  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).optional(),
   /** Folder of the built web app (apps/web/dist). When set, the API serves the SPA too. */
   WEB_DIST_DIR: z.string().trim().min(1).optional(),
 });
@@ -42,6 +49,9 @@ export interface Config {
   actionRateLimit: { windowMs: number; limit: number };
   supportRequestRateLimit: { windowMs: number; limit: number };
   webDistDir?: string;
+  appUrl: string;
+  mail: { from: string; apiKey?: string };
+  requireVerifiedEmail: boolean;
 }
 
 /**
@@ -58,6 +68,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
 
   const e = parsed.data;
+  const corsOrigins = e.CORS_ORIGIN.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
@@ -65,9 +78,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     sessionTtl: e.SESSION_TTL,
     sessionRememberTtl: e.SESSION_REMEMBER_TTL,
     secureCookies: e.NODE_ENV === 'production',
-    corsOrigins: e.CORS_ORIGIN.split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
+    corsOrigins,
     bcryptRounds: e.BCRYPT_ROUNDS,
     authRateLimit: {
       windowMs: e.AUTH_RATE_LIMIT_WINDOW_MINUTES * 60_000,
@@ -79,5 +90,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     },
     supportRequestRateLimit: { windowMs: 60 * 60_000, limit: e.SUPPORT_REQUEST_RATE_LIMIT_MAX },
     ...(e.WEB_DIST_DIR && { webDistDir: e.WEB_DIST_DIR }),
+    appUrl: (e.APP_URL ?? corsOrigins[0] ?? 'http://localhost:5173').replace(/\/+$/, ''),
+    mail: { from: e.MAIL_FROM, ...(e.RESEND_API_KEY && { apiKey: e.RESEND_API_KEY }) },
+    requireVerifiedEmail: e.REQUIRE_EMAIL_VERIFICATION
+      ? e.REQUIRE_EMAIL_VERIFICATION === 'true'
+      : Boolean(e.RESEND_API_KEY),
   };
 }

@@ -1,3 +1,4 @@
+import { noNotifications, type Notifications } from '../account/notifications.js';
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import type { BookingService } from '../bookings/booking.service.js';
@@ -36,6 +37,7 @@ export class SupportService {
     private readonly users: UserRepository,
     private readonly bookings: BookingService,
     private readonly clock: Clock,
+    private readonly notifications: Notifications = noNotifications,
   ) {}
 
   async create(
@@ -79,6 +81,7 @@ export class SupportService {
       body,
       now: this.clock.now(),
     });
+    if (actor.staff) this.notifications.supportReplied(id, body);
     return this.detail(id);
   }
 
@@ -92,6 +95,7 @@ export class SupportService {
       now: this.clock.now(),
     });
     if (!changed) throw stateError('Only open requests can be resolved');
+    this.notifications.supportResolved(id);
     return this.detail(id);
   }
 
@@ -162,13 +166,15 @@ export class SupportService {
     await this.bookings.bookForCustomer(staffId, customer.id, event.id, tickets, id);
     const now = this.clock.now();
     await this.requests.update(id, { handledById: staffId, now });
+    const body = `Booked ${tickets} tickets for ${event.name} on ${customer.email}.`;
     await this.requests.addMessage({
       requestId: id,
       authorId: staffId,
       fromStaff: true,
-      body: `Booked ${tickets} tickets for ${event.name} on ${customer.email}.`,
+      body,
       now,
     });
+    this.notifications.supportReplied(id, body);
     return this.detail(id);
   }
 

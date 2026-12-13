@@ -1,6 +1,11 @@
 import type { AppDependencies } from './app.js';
 import type { Config } from './config/env.js';
+import { AccountService } from './modules/account/account.service.js';
+import { LogMailer, ResendMailer } from './modules/account/mailer.js';
+import { EmailNotifications } from './modules/account/notifications.js';
+import { PrismaEmailTokenRepository } from './modules/account/prisma-email-token.repository.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { logger } from './shared/logger.js';
 import { BcryptPasswordHasher } from './modules/auth/bcrypt-password-hasher.js';
 import { PrismaSessionRepository } from './modules/auth/prisma-session.repository.js';
 import { durationMs, SessionTokenService } from './modules/auth/session-token-service.js';
@@ -28,21 +33,45 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
     rememberTtl: config.sessionRememberTtl,
   });
   const userRepository = new PrismaUserRepository(db);
-  const authService = new AuthService(
+  const hasher = new BcryptPasswordHasher(config.bcryptRounds);
+  const mailer = config.mail.apiKey
+    ? new ResendMailer({ apiKey: config.mail.apiKey, from: config.mail.from })
+    : new LogMailer(logger, config.nodeEnv !== 'production');
+  const accountService = new AccountService(
     userRepository,
-    new BcryptPasswordHasher(config.bcryptRounds),
+    new PrismaEmailTokenRepository(db),
     tokenService,
+    hasher,
+    mailer,
+    systemClock,
+    config.appUrl,
+    logger,
   );
+  const authService = new AuthService(userRepository, hasher, tokenService, accountService);
 
   const eventRepository = new PrismaEventRepository(db);
+  const supportRepository = new PrismaSupportRequestRepository(db);
+  const notifications = new EmailNotifications(
+    mailer,
+    userRepository,
+    eventRepository,
+    supportRepository,
+    config.appUrl,
+    logger,
+  );
   const eventService = new EventService(eventRepository, systemClock);
-  const bookingService = new BookingService(new PrismaBookingRepository(db), systemClock);
+  const bookingService = new BookingService(
+    new PrismaBookingRepository(db),
+    systemClock,
+    notifications,
+  );
   const supportService = new SupportService(
-    new PrismaSupportRequestRepository(db),
+    supportRepository,
     eventRepository,
     userRepository,
     bookingService,
     systemClock,
+    notifications,
   );
   const geoService = new GeoService(new IpapiGeoLookup(), systemClock);
   const ratesService = new RatesService(new OpenErApiRates(), systemClock);
@@ -56,11 +85,13 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       geoService,
       ratesService,
       supportService,
+      accountService,
       tokenService,
       corsOrigins: config.corsOrigins,
       authRateLimit: config.authRateLimit,
       actionRateLimit: config.actionRateLimit,
       supportRequestRateLimit: config.supportRequestRateLimit,
+      requireVerifiedEmail: config.requireVerifiedEmail,
       trustProxy: config.nodeEnv === 'production',
       webDistDir: config.webDistDir,
       sessionCookie: {

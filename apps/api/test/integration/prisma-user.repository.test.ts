@@ -16,7 +16,12 @@ describeWithDb('PrismaUserRepository (PostgreSQL)', () => {
   it('creates a user and finds it by email and by id', async () => {
     const created = await repo.create(newUser);
 
-    expect(created).toEqual({ ...newUser, id: expect.any(String), createdAt: expect.any(Date) });
+    expect(created).toEqual({
+      ...newUser,
+      id: expect.any(String),
+      emailVerifiedAt: null,
+      createdAt: expect.any(Date),
+    });
     await expect(repo.findByEmail('alice@example.com')).resolves.toEqual(created);
     await expect(repo.findById(created.id)).resolves.toEqual(created);
   });

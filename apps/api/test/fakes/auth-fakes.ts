@@ -34,9 +34,24 @@ export class InMemoryUserRepository implements UserRepository {
     if (this.users.some((u) => u.email === data.email)) {
       throw new AppError('EMAIL_TAKEN', 'Email is already registered');
     }
-    const user: UserRecord = { id: randomUUID(), createdAt: new Date(), ...data };
+    const user: UserRecord = {
+      id: randomUUID(),
+      createdAt: new Date(),
+      emailVerifiedAt: null,
+      ...data,
+    };
     this.users.push(user);
     return user;
+  }
+
+  async markEmailVerified(id: string, at: Date): Promise<void> {
+    const user = this.users.find((u) => u.id === id);
+    if (user) user.emailVerifiedAt ??= at;
+  }
+
+  async setPasswordHash(id: string, passwordHash: string): Promise<void> {
+    const user = this.users.find((u) => u.id === id);
+    if (user) user.passwordHash = passwordHash;
   }
 
   async setRole(id: string, role: Role): Promise<UserRecord | null> {

@@ -40,6 +40,8 @@ model User {
   email                  String           @unique // stored lower-cased
   passwordHash           String           @map("password_hash")
   role                   Role             @default(USER)
+  /// Set when the user opened the link we emailed (or reset their password by email).
+  emailVerifiedAt        DateTime?        @map("email_verified_at") @db.Timestamptz
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz
   bookings               Booking[]        @relation("BookingOwner")
   /// Bookings this staff member made on a customer's behalf.
@@ -48,6 +50,7 @@ model User {
   supportRequestsHandled SupportRequest[] @relation("SupportHandler")
   supportMessages        SupportMessage[]
   sessions               Session[]
+  emailTokens            EmailToken[]
 
   @@map("users")
 }
@@ -173,4 +176,26 @@ model SupportMessage {
 
   @@index([requestId, createdAt])
   @@map("support_messages")
+}
+
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// A one-use link sent by email (verify the address, reset the password). Only the
+/// SHA-256 of the token is stored.
+model EmailToken {
+  id        String            @id @default(uuid()) @db.Uuid
+  tokenHash String            @unique @map("token_hash")
+  userId    String            @map("user_id") @db.Uuid
+  purpose   EmailTokenPurpose
+  createdAt DateTime          @map("created_at") @db.Timestamptz
+  expiresAt DateTime          @map("expires_at") @db.Timestamptz
+  usedAt    DateTime?         @map("used_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_tokens")
 }

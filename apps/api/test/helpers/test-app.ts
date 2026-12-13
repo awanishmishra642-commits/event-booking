@@ -9,6 +9,9 @@ import {
   FakeTokenService,
   InMemoryUserRepository,
 } from '../fakes/auth-fakes.js';
+import { AccountService } from '../../src/modules/account/account.service.js';
+import { EmailNotifications } from '../../src/modules/account/notifications.js';
+import { InMemoryEmailTokenRepository, RecordingMailer } from '../fakes/account-fakes.js';
 import { InMemoryBookingRepository } from '../fakes/booking-fakes.js';
 import { InMemoryEventRepository } from '../fakes/event-fakes.js';
 import { InMemoryStore } from '../fakes/in-memory-store.js';
@@ -36,14 +39,34 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   const events = new InMemoryEventRepository(store);
   const bookings = new InMemoryBookingRepository(store);
   const tokens = new FakeTokenService();
-  const authService = new AuthService(users, new FakePasswordHasher(), tokens);
-  const eventService = new EventService(events, clock);
-  const bookingService = new BookingService(bookings, clock);
+  const hasher = new FakePasswordHasher();
+  const mailer = new RecordingMailer();
+  const appUrl = 'http://localhost:5173';
+  const accountService = new AccountService(
+    users,
+    new InMemoryEmailTokenRepository(),
+    tokens,
+    hasher,
+    mailer,
+    clock,
+    appUrl,
+  );
+  const authService = new AuthService(users, hasher, tokens, accountService);
   // Who asked comes from the registered users, as the real join on users would show it.
   const supportRequests = new InMemorySupportRequestRepository(store, (id) =>
     users.users.find((u) => u.id === id),
   );
-  const supportService = new SupportService(supportRequests, events, users, bookingService, clock);
+  const notifications = new EmailNotifications(mailer, users, events, supportRequests, appUrl);
+  const eventService = new EventService(events, clock);
+  const bookingService = new BookingService(bookings, clock, notifications);
+  const supportService = new SupportService(
+    supportRequests,
+    events,
+    users,
+    bookingService,
+    clock,
+    notifications,
+  );
   // Offline by default: no visitor is located, and only rupees are offered.
   const geoService = new GeoService({ lookup: async () => null }, clock);
   const ratesService = new RatesService(
@@ -62,6 +85,7 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
     geoService,
     ratesService,
     supportService,
+    accountService,
     tokenService: tokens,
     corsOrigins: ['http://localhost:5173'],
     authRateLimit: { windowMs: 60_000, limit: 1_000 },
@@ -69,5 +93,5 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
     supportRequestRateLimit: { windowMs: 60_000, limit: 1_000 },
     ...overrides,
   });
-  return { app, clock, users, events, bookings, tokens, authService, eventService };
+  return { app, clock, users, events, bookings, tokens, mailer, authService, eventService };
 }

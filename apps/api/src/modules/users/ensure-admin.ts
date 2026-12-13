@@ -31,6 +31,7 @@ export async function ensureAdmin(
     email: normalisedEmail,
     passwordHash: await hasher.hash(password),
     role: 'ADMIN',
+    emailVerifiedAt: new Date(),
   });
   return 'created';
 }
