@@ -8,6 +8,8 @@ export interface User {
   name: string;
   email: string;
   role: Role;
+  /** Has the user opened the confirmation link we emailed? */
+  emailVerified: boolean;
   createdAt: string;
 }
 

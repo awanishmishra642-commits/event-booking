@@ -6,6 +6,7 @@ export const alice: User = {
   name: 'Alice Rao',
   email: 'alice@example.com',
   role: 'USER',
+  emailVerified: true,
   createdAt: '2030-01-01T00:00:00.000Z',
 };
 
