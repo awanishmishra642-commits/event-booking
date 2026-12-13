@@ -1,3 +1,4 @@
+import { pageOf, windowOf, type Page, type PagingQuery } from '../../shared/paging.js';
 import { noNotifications, type Notifications } from '../account/notifications.js';
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/errors/app-error.js';
@@ -142,13 +143,22 @@ export class BookingService {
     return toBookingView(outcome.booking);
   }
 
-  async listMine(userId: string): Promise<MyBookingView[]> {
+  async listMine(userId: string, paging?: PagingQuery): Promise<MyBookingView[]> {
     const now = this.clock.now();
-    return (await this.bookings.listForUser(userId)).map((b: BookingWithEvent) => ({
+    const rows = await this.bookings.listForUser(userId, paging && windowOf(paging));
+    return rows.map((b: BookingWithEvent) => ({
       ...toBookingView(b),
       event: b.event,
       canCancel: b.status === 'CONFIRMED' && b.event.startsAt > now,
     }));
+  }
+
+  async pageMine(userId: string, paging: PagingQuery): Promise<Page<MyBookingView>> {
+    const [rows, total] = await Promise.all([
+      this.listMine(userId, paging),
+      this.bookings.countForUser(userId),
+    ]);
+    return pageOf(rows, total, paging);
   }
 
   async cancel(userId: string, bookingId: string): Promise<BookingView> {

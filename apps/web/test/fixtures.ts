@@ -104,3 +104,9 @@ export function aMyBooking(event: TicketEvent, overrides: Partial<MyBooking> = {
     ...overrides,
   };
 }
+
+/** One page holding every row, as a paged list endpoint answers. */
+export const onePage = <T>(data: T[]) => ({
+  data,
+  meta: { page: 1, pageSize: 20, total: data.length, totalPages: data.length ? 1 : 0 },
+});

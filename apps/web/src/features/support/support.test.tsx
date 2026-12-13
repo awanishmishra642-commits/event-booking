@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { server } from '../../../test/msw-server';
-import { admin, alice, anEvent, apiError, meAs, noEvents } from '../../../test/fixtures';
+import { admin, alice, anEvent, apiError, meAs, noEvents, onePage } from '../../../test/fixtures';
 import { renderApp } from '../../../test/render';
 import type { SupportMessage, SupportRequest, TicketEvent, User } from '../../lib/types';
 
@@ -59,10 +59,10 @@ function supportApi(initial: SupportRequest[] = []) {
     calls,
     rows: () => rows,
     handlers: [
-      http.get('/api/support/requests/mine', () => HttpResponse.json({ data: rows })),
+      http.get('/api/support/requests/mine', () => HttpResponse.json(onePage(rows))),
       http.get('/api/support/requests', ({ request }) => {
         const status = new URL(request.url).searchParams.get('status');
-        return HttpResponse.json({ data: rows.filter((r) => !status || r.status === status) });
+        return HttpResponse.json(onePage(rows.filter((r) => !status || r.status === status)));
       }),
       http.post('/api/support/requests', async ({ request }) => {
         const body = (await request.json()) as Partial<SupportRequest>;

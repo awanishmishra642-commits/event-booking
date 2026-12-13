@@ -1,3 +1,4 @@
+import type { Window } from '../../shared/paging.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { Database } from '../../shared/db/prisma.js';
 import type {
@@ -64,20 +65,33 @@ export class PrismaSupportRequestRepository implements SupportRequestRepository 
     return this.db.supportRequest.findUnique({ where: { id }, select: detailFields });
   }
 
-  listForUser(userId: string): Promise<SupportRequestWithDetails[]> {
+  listForUser(userId: string, window?: Window): Promise<SupportRequestWithDetails[]> {
     return this.db.supportRequest.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: detailFields,
+      ...window,
     });
   }
 
-  list({ status }: { status?: SupportRequestStatus }): Promise<SupportRequestWithDetails[]> {
+  countForUser(userId: string): Promise<number> {
+    return this.db.supportRequest.count({ where: { userId } });
+  }
+
+  list({
+    status,
+    ...window
+  }: { status?: SupportRequestStatus } & Partial<Window>): Promise<SupportRequestWithDetails[]> {
     return this.db.supportRequest.findMany({
       where: status ? { status } : {},
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: detailFields,
+      ...window,
     });
+  }
+
+  count({ status }: { status?: SupportRequestStatus }): Promise<number> {
+    return this.db.supportRequest.count({ where: status ? { status } : {} });
   }
 
   async addMessage({ requestId, now, ...data }: NewSupportMessage): Promise<SupportMessage | null> {

@@ -1,3 +1,4 @@
+import { pagingQuery } from '../../shared/paging.js';
 import { z } from 'zod';
 
 /** Bookings above this go through support instead of the booking form. */
@@ -43,7 +44,9 @@ export const createSupportRequestSchema = z.discriminatedUnion('kind', [bulkBook
 
 export const supportStatusSchema = z.enum(['OPEN', 'RESOLVED', 'CLOSED']);
 
-export const listSupportRequestsQuery = z.object({ status: supportStatusSchema.optional() });
+export const listSupportRequestsQuery = pagingQuery.extend({
+  status: supportStatusSchema.optional(),
+});
 
 export const sendMessageSchema = z.object({ body: text('Write a message') });
 

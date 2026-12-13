@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw-server';
-import { aMyBooking, alice, anEvent, apiError, meAs } from '../../../test/fixtures';
+import { aMyBooking, alice, anEvent, apiError, meAs, onePage } from '../../../test/fixtures';
 import { renderApp } from '../../../test/render';
 import type { MyBooking } from '../../lib/types';
 
@@ -23,7 +23,7 @@ function myBookings(initial: MyBooking[]) {
   return {
     handler: http.get('/api/bookings/me', () => {
       loads += 1;
-      return HttpResponse.json({ data: rows });
+      return HttpResponse.json(onePage(rows));
     }),
     set: (next: MyBooking[]) => (rows = next),
     loads: () => loads,

@@ -1,3 +1,4 @@
+import type { Window } from '../../shared/paging.js';
 import type { BookingRecord, BookingWithEvent } from './booking.types.js';
 
 export interface BookRequest {
@@ -42,6 +43,8 @@ export interface BookingRepository {
   book(request: BookRequest): Promise<BookOutcome>;
   findById(id: string): Promise<BookingRecord | null>;
   /** Newest first, including bookings for events that were deleted since. */
-  listForUser(userId: string): Promise<BookingWithEvent[]>;
+  /** Newest first; all of them unless a window is given. */
+  listForUser(userId: string, window?: Window): Promise<BookingWithEvent[]>;
+  countForUser(userId: string): Promise<number>;
   cancel(id: string, now: Date): Promise<CancelOutcome>;
 }

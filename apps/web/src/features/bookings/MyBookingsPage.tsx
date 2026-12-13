@@ -1,5 +1,6 @@
 import { CalendarClock, MapPin, Ticket } from 'lucide-react';
 import { useState } from 'react';
+import { Pagination } from '../../components/Pagination';
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
 import { ApproxPrice } from '../../components/Price';
@@ -133,13 +134,15 @@ function ConfirmCancel({
 }
 
 export function MyBookingsPage() {
-  const bookings = useMyBookings();
+  const [page, setPage] = useState(1);
+  const bookings = useMyBookings(page);
+  const rows = bookings.data?.data;
   const toast = useToast();
   const [cancelling, setCancelling] = useState<MyBooking>();
   const [error, setError] = useState<string>();
 
-  const upcoming = bookings.data?.filter((b) => b.status === 'CONFIRMED' && b.canCancel) ?? [];
-  const history = bookings.data?.filter((b) => !(b.status === 'CONFIRMED' && b.canCancel)) ?? [];
+  const upcoming = rows?.filter((b) => b.status === 'CONFIRMED' && b.canCancel) ?? [];
+  const history = rows?.filter((b) => !(b.status === 'CONFIRMED' && b.canCancel)) ?? [];
 
   return (
     <div className="space-y-8">
@@ -159,7 +162,7 @@ export function MyBookingsPage() {
         />
       ) : bookings.isPending ? (
         <Spinner className="size-6 text-accent" label="Loading your bookings…" />
-      ) : bookings.data.length === 0 ? (
+      ) : bookings.data.meta.total === 0 ? (
         <EmptyState icon={<Ticket className="size-7" />} title="No bookings yet">
           <p>When you book tickets they'll show up here.</p>
           <Link
@@ -191,6 +194,11 @@ export function MyBookingsPage() {
               </ul>
             </section>
           )}
+          <Pagination
+            page={bookings.data.meta.page}
+            totalPages={bookings.data.meta.totalPages}
+            onChange={setPage}
+          />
         </>
       )}
 

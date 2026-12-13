@@ -1,3 +1,4 @@
+import type { Window } from '../../src/shared/paging.js';
 import { randomUUID } from 'node:crypto';
 import type {
   BookingRepository,
@@ -87,10 +88,16 @@ export class InMemoryBookingRepository implements BookingRepository {
     return booking ? strip(booking) : null;
   }
 
-  async listForUser(userId: string): Promise<BookingWithEvent[]> {
+  async countForUser(userId: string): Promise<number> {
+    return this.store.bookings.filter((b) => b.userId === userId).length;
+  }
+
+  async listForUser(userId: string, window?: Window): Promise<BookingWithEvent[]> {
+    const skip = window?.skip ?? 0;
     return this.store.bookings
       .filter((b) => b.userId === userId)
       .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime() || b.id.localeCompare(a.id))
+      .slice(skip, window ? skip + window.take : undefined)
       .map((booking) => {
         const { id, code, name, venue, category, startsAt, timezone } = this.store.events.find(
           (e) => e.id === booking.eventId,

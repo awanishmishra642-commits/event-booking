@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { Booking, MyBooking } from '../../lib/types';
+import type { Booking, MyBooking, Page } from '../../lib/types';
 
 export const myBookingsKey = ['bookings', 'me'] as const;
 
-export function useMyBookings() {
+export function useMyBookings(page: number) {
   return useQuery({
-    queryKey: myBookingsKey,
+    queryKey: [...myBookingsKey, page],
     queryFn: ({ signal }) =>
-      api.get<{ data: MyBooking[] }>('/api/bookings/me', { signal }).then((r) => r.data),
+      api.get<Page<MyBooking>>('/api/bookings/me', { query: { page }, signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

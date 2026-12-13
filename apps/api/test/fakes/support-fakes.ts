@@ -1,3 +1,4 @@
+import type { Window } from '../../src/shared/paging.js';
 import { randomUUID } from 'node:crypto';
 import type {
   NewSupportMessage,
@@ -57,18 +58,29 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
     return found ? this.withDetails(found) : null;
   }
 
-  async listForUser(userId: string): Promise<SupportRequestWithDetails[]> {
-    return this.store.supportRequests
+  async listForUser(userId: string, window?: Window): Promise<SupportRequestWithDetails[]> {
+    const rows = this.store.supportRequests
       .filter((r) => r.userId === userId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id))
-      .map((r) => this.withDetails(r));
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id));
+    return slice(rows, window).map((r) => this.withDetails(r));
   }
 
-  async list({ status }: { status?: SupportRequestStatus }): Promise<SupportRequestWithDetails[]> {
-    return this.store.supportRequests
+  async countForUser(userId: string): Promise<number> {
+    return this.store.supportRequests.filter((r) => r.userId === userId).length;
+  }
+
+  async list({
+    status,
+    ...window
+  }: { status?: SupportRequestStatus } & Partial<Window>): Promise<SupportRequestWithDetails[]> {
+    const rows = this.store.supportRequests
       .filter((r) => !status || r.status === status)
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
-      .map((r) => this.withDetails(r));
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+    return slice(rows, window).map((r) => this.withDetails(r));
+  }
+
+  async count({ status }: { status?: SupportRequestStatus }): Promise<number> {
+    return this.store.supportRequests.filter((r) => !status || r.status === status).length;
   }
 
   async addMessage({ now, ...data }: NewSupportMessage): Promise<SupportMessage | null> {
@@ -116,4 +128,9 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
         .map((m) => this.toMessage(m)),
     };
   }
+}
+
+function slice<T>(rows: T[], window?: Partial<Window>): T[] {
+  const skip = window?.skip ?? 0;
+  return rows.slice(skip, window?.take === undefined ? undefined : skip + window.take);
 }

@@ -1,3 +1,4 @@
+import { pagingQuery } from '../../shared/paging.js';
 import { Router } from 'express';
 import { parseIdOr404, parseOrThrow, validateBody } from '../../shared/middleware/validate.js';
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
@@ -29,12 +30,12 @@ export function supportRouter(support: SupportService, tokens: TokenService): Ro
   });
 
   router.get('/mine', async (req, res) => {
-    res.json({ data: await support.listMine(req.auth!.userId) });
+    res.json(await support.listMine(req.auth!.userId, parseOrThrow(pagingQuery, req.query)));
   });
 
   router.get('/', staffOnly, async (req, res) => {
-    const { status } = parseOrThrow(listSupportRequestsQuery, req.query);
-    res.json({ data: await support.inbox(status) });
+    const { status, ...paging } = parseOrThrow(listSupportRequestsQuery, req.query);
+    res.json(await support.inbox(status, paging));
   });
 
   router.post('/:id/messages', validateBody(sendMessageSchema), async (req, res) => {

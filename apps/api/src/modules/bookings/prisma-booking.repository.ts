@@ -1,3 +1,4 @@
+import type { Window } from '../../shared/paging.js';
 import { isUniqueViolation, type Database } from '../../shared/db/prisma.js';
 import type {
   BookingRepository,
@@ -165,12 +166,17 @@ export class PrismaBookingRepository implements BookingRepository {
     return this.db.booking.findUnique({ where: { id }, select: bookingFields });
   }
 
-  listForUser(userId: string): Promise<BookingWithEvent[]> {
+  listForUser(userId: string, window?: Window): Promise<BookingWithEvent[]> {
     return this.db.booking.findMany({
       where: { userId },
       orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
       select: { ...bookingFields, event: { select: eventSummaryFields } },
+      ...window,
     });
+  }
+
+  countForUser(userId: string): Promise<number> {
+    return this.db.booking.count({ where: { userId } });
   }
 
   cancel(id: string, now: Date): Promise<CancelOutcome> {

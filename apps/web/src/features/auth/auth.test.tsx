@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw-server';
-import { admin, alice, apiError, meAs, noEvents } from '../../../test/fixtures';
+import { admin, alice, apiError, meAs, noEvents, onePage } from '../../../test/fixtures';
 import { renderApp } from '../../../test/render';
 
 /** The session lives only in the HttpOnly cookie: nothing a script could steal. */
@@ -78,7 +78,7 @@ describe('authentication', () => {
     it('logs in and returns to the page the user originally asked for', async () => {
       server.use(
         http.post('/api/auth/login', () => HttpResponse.json({ user: alice, token: 'new-token' })),
-        http.get('/api/bookings/me', () => HttpResponse.json({ data: [] })),
+        http.get('/api/bookings/me', () => HttpResponse.json(onePage([]))),
       );
       const { user, router } = renderApp('/bookings');
 
@@ -225,7 +225,7 @@ describe('authentication', () => {
       }),
     );
     const { user, router } = renderApp('/bookings', { token: 't' });
-    server.use(http.get('/api/bookings/me', () => HttpResponse.json({ data: [] })));
+    server.use(http.get('/api/bookings/me', () => HttpResponse.json(onePage([]))));
 
     await user.click(await screen.findByRole('button', { name: /account menu/i }));
     await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Log out' }));

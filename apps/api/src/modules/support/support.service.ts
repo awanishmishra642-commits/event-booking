@@ -1,3 +1,4 @@
+import { pageOf, windowOf, type Page, type PagingQuery } from '../../shared/paging.js';
 import { noNotifications, type Notifications } from '../account/notifications.js';
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/errors/app-error.js';
@@ -59,12 +60,24 @@ export class SupportService {
     return this.detail(record.id);
   }
 
-  listMine(userId: string): Promise<SupportRequestWithDetails[]> {
-    return this.requests.listForUser(userId);
+  async listMine(userId: string, paging: PagingQuery): Promise<Page<SupportRequestWithDetails>> {
+    const [rows, total] = await Promise.all([
+      this.requests.listForUser(userId, windowOf(paging)),
+      this.requests.countForUser(userId),
+    ]);
+    return pageOf(rows, total, paging);
   }
 
-  inbox(status?: SupportRequestStatus): Promise<SupportRequestWithDetails[]> {
-    return this.requests.list({ status });
+  /** Oldest first, so the longest-waiting request is at the top. */
+  async inbox(
+    status: SupportRequestStatus | undefined,
+    paging: PagingQuery,
+  ): Promise<Page<SupportRequestWithDetails>> {
+    const [rows, total] = await Promise.all([
+      this.requests.list({ status, ...windowOf(paging) }),
+      this.requests.count({ status }),
+    ]);
+    return pageOf(rows, total, paging);
   }
 
   /** Either side writes in the conversation; the customer only while it is open. */

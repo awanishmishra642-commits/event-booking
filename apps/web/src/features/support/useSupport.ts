@@ -1,27 +1,33 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import type { Page, SupportRequest, SupportRequestStatus, TicketEvent } from '../../lib/types';
 import type { SupportRequestInput } from './support.schema';
 
 const supportKey = ['support'] as const;
 
-export function useMySupportRequests() {
+/** Conversations change on the other side too: look for new messages every 15 seconds. */
+export const SUPPORT_REFRESH_MS = 15_000;
+
+export function useMySupportRequests(page: number) {
   return useQuery({
-    queryKey: [...supportKey, 'mine'],
+    queryKey: [...supportKey, 'mine', page],
     queryFn: ({ signal }) =>
-      api
-        .get<{ data: SupportRequest[] }>('/api/support/requests/mine', { signal })
-        .then((r) => r.data),
+      api.get<Page<SupportRequest>>('/api/support/requests/mine', { query: { page }, signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: SUPPORT_REFRESH_MS,
   });
 }
 
-export function useSupportInbox(status: SupportRequestStatus) {
+export function useSupportInbox(status: SupportRequestStatus, page: number) {
   return useQuery({
-    queryKey: [...supportKey, 'inbox', status],
+    queryKey: [...supportKey, 'inbox', status, page],
     queryFn: ({ signal }) =>
-      api
-        .get<{ data: SupportRequest[] }>('/api/support/requests', { query: { status }, signal })
-        .then((r) => r.data),
+      api.get<Page<SupportRequest>>('/api/support/requests', {
+        query: { status, page },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+    refetchInterval: SUPPORT_REFRESH_MS,
   });
 }
 

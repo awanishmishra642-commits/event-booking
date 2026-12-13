@@ -1,3 +1,4 @@
+import type { Window } from '../../shared/paging.js';
 export type SupportRequestKind = 'BULK_BOOKING' | 'GENERAL';
 /** OPEN → RESOLVED (support) → CLOSED (customer confirms) or back to OPEN (customer reopens). */
 export type SupportRequestStatus = 'OPEN' | 'RESOLVED' | 'CLOSED';
@@ -68,9 +69,14 @@ export interface SupportRequestRepository {
   findById(id: string): Promise<SupportRequestRecord | null>;
   findDetailById(id: string): Promise<SupportRequestWithDetails | null>;
   /** A customer's own requests, newest first. */
-  listForUser(userId: string): Promise<SupportRequestWithDetails[]>;
+  /** Newest first; all of them unless a window is given. */
+  listForUser(userId: string, window?: Window): Promise<SupportRequestWithDetails[]>;
+  countForUser(userId: string): Promise<number>;
   /** The staff inbox, oldest first so nothing waits forever. */
-  list(filter: { status?: SupportRequestStatus }): Promise<SupportRequestWithDetails[]>;
+  list(
+    filter: { status?: SupportRequestStatus } & Partial<Window>,
+  ): Promise<SupportRequestWithDetails[]>;
+  count(filter: { status?: SupportRequestStatus }): Promise<number>;
   /** Adds to the conversation and bumps updatedAt. Null when the request does not exist. */
   addMessage(message: NewSupportMessage): Promise<SupportMessage | null>;
   /** Null when the request does not exist, or is not in one of `from`. Atomic. */

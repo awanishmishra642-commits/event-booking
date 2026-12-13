@@ -1,5 +1,6 @@
 import { CircleCheck, Inbox } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Pagination } from '../../components/Pagination';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Alert } from '../../components/ui/Alert';
@@ -73,6 +74,12 @@ function BookPanel({ request }: { request: SupportRequest }) {
           onChange={(e) => setEmail(e.target.value)}
         />
       </div>
+      {email.trim().toLowerCase() !== request.user.email.toLowerCase() && (
+        <p role="note" className="rounded-lg bg-accent/10 px-3 py-2 text-xs">
+          <strong>Not {request.user.name}&apos;s own account.</strong> Check in the chat that{' '}
+          {request.user.name} may book for {email.trim() || 'this address'} before booking.
+        </p>
+      )}
       <p className="text-xs text-muted">
         No per-person limit applies. The booking shows in that account&apos;s My bookings.
       </p>
@@ -149,7 +156,8 @@ const TABS: { status: SupportRequestStatus; label: string; empty: string }[] = [
 /** Support staff (and admins) answer customers' requests, oldest first. */
 export function SupportInboxPage() {
   const [status, setStatus] = useState<SupportRequestStatus>('OPEN');
-  const inbox = useSupportInbox(status);
+  const [page, setPage] = useState(1);
+  const inbox = useSupportInbox(status, page);
   const tab = TABS.find((t) => t.status === status)!;
   const label = `${tab.label} requests`;
 
@@ -170,7 +178,10 @@ export function SupportInboxPage() {
             type="button"
             role="tab"
             aria-selected={status === t.status}
-            onClick={() => setStatus(t.status)}
+            onClick={() => {
+              setStatus(t.status);
+              setPage(1);
+            }}
             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
               status === t.status ? 'bg-ink text-bg' : 'text-muted hover:text-ink'
             }`}
@@ -190,14 +201,21 @@ export function SupportInboxPage() {
           />
         ) : inbox.isPending ? (
           <Spinner className="size-6 text-accent" label="Loading requests…" />
-        ) : inbox.data.length === 0 ? (
+        ) : inbox.data.meta.total === 0 ? (
           <EmptyState icon={<Inbox className="size-7" />} title={tab.empty} />
         ) : (
-          <ul aria-label={label} className="space-y-3">
-            {inbox.data.map((request) => (
-              <InboxRequest key={request.id} request={request} />
-            ))}
-          </ul>
+          <div className="space-y-6">
+            <ul aria-label={label} className="space-y-3">
+              {inbox.data.data.map((request) => (
+                <InboxRequest key={request.id} request={request} />
+              ))}
+            </ul>
+            <Pagination
+              page={inbox.data.meta.page}
+              totalPages={inbox.data.meta.totalPages}
+              onChange={setPage}
+            />
+          </div>
         )}
       </section>
     </div>

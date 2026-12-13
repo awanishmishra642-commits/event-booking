@@ -9,12 +9,10 @@ import {
   type SearchEventsQuery,
   type UpdateEventInput,
 } from './event.schemas.js';
+import type { Page } from '../../shared/paging.js';
 import type { EventRecord, EventView } from './event.types.js';
 
-export interface Page<T> {
-  data: T[];
-  meta: { page: number; pageSize: number; total: number; totalPages: number };
-}
+export type { Page } from '../../shared/paging.js';
 
 export function toEventView({ priceMinor, ...event }: EventRecord): EventView {
   return { ...event, price: fromMinor(priceMinor) };

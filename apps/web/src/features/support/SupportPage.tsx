@@ -1,5 +1,6 @@
 import { CircleCheck, LifeBuoy } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Pagination } from '../../components/Pagination';
 import { useForm, useWatch, type Path } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
@@ -253,7 +254,8 @@ function MyRequest({ request }: { request: SupportRequest }) {
 }
 
 export function SupportPage() {
-  const mine = useMySupportRequests();
+  const [page, setPage] = useState(1);
+  const mine = useMySupportRequests(page);
   return (
     <div className="space-y-8">
       <header>
@@ -276,16 +278,23 @@ export function SupportPage() {
           />
         ) : mine.isPending ? (
           <Spinner className="size-6 text-accent" label="Loading your requests…" />
-        ) : mine.data.length === 0 ? (
+        ) : mine.data.meta.total === 0 ? (
           <EmptyState icon={<LifeBuoy className="size-7" />} title="No requests yet.">
             <p>Anything you send us shows up here, with our replies.</p>
           </EmptyState>
         ) : (
-          <ul aria-label="Your requests" className="space-y-3">
-            {mine.data.map((request) => (
-              <MyRequest key={request.id} request={request} />
-            ))}
-          </ul>
+          <div className="space-y-6">
+            <ul aria-label="Your requests" className="space-y-3">
+              {mine.data.data.map((request) => (
+                <MyRequest key={request.id} request={request} />
+              ))}
+            </ul>
+            <Pagination
+              page={mine.data.meta.page}
+              totalPages={mine.data.meta.totalPages}
+              onChange={setPage}
+            />
+          </div>
         )}
       </section>
     </div>

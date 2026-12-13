@@ -1,3 +1,4 @@
+import { pagingQuery } from '../../shared/paging.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { parseIdOr404, parseOrThrow, validateBody } from '../../shared/middleware/validate.js';
@@ -28,7 +29,7 @@ export function bookingsRouter(bookings: BookingService, tokens: TokenService): 
   });
 
   router.get('/bookings/me', auth, async (req, res) => {
-    res.json({ data: await bookings.listMine(req.auth!.userId) });
+    res.json(await bookings.pageMine(req.auth!.userId, parseOrThrow(pagingQuery, req.query)));
   });
 
   router.post('/bookings/:id/cancel', auth, async (req, res) => {
