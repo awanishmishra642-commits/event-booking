@@ -134,3 +134,36 @@ test.describe('admin manages events', () => {
     await expect(history.getByText('Cancelled')).toBeVisible();
   });
 });
+
+test.describe('admin manages support staff', () => {
+  test('adds a support agent, who can then log in and open the inbox', async ({
+    page,
+    browser,
+  }) => {
+    const email = `agent-${unique().toLowerCase()}@example.test`;
+    const password = 'e2e-agent-pass-123';
+
+    await logInAsAdmin(page);
+    await page.goto('/admin');
+    await page.getByRole('link', { name: 'Support staff' }).click();
+    const form = page.getByRole('form', { name: 'Add a support agent' });
+    await form.getByLabel('Name').fill('Agent Asha');
+    await form.getByLabel('Email').fill(email);
+    await form.getByLabel('Temporary password').fill(password);
+    await form.getByRole('button', { name: 'Add agent' }).click();
+    await expect(
+      page.getByText('Agent Asha can now log in and answer support requests.'),
+    ).toBeVisible();
+    const row = page.getByRole('list', { name: 'Team' }).getByRole('listitem').filter({
+      hasText: email,
+    });
+    await expect(row.getByText('Support', { exact: true })).toBeVisible();
+
+    // The new agent logs in: they get the Inbox, but not the admin screens.
+    const agentPage = await (await browser.newContext()).newPage();
+    await logIn(agentPage, email, password);
+    await expect(agentPage.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await agentPage.getByRole('link', { name: 'Inbox' }).click();
+    await expect(agentPage.getByRole('heading', { name: 'Support inbox' })).toBeVisible();
+  });
+});

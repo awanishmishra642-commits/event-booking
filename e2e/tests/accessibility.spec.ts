@@ -77,6 +77,13 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('dialog').getByRole('button', { name: 'Create event' }).click();
       await expect(page.getByText('Name is required')).toBeVisible();
       await expectNoViolations(page, 'event form with errors');
+
+      await page.keyboard.press('Escape');
+      await page.getByRole('link', { name: 'Support staff' }).click();
+      await expect(page.getByRole('list', { name: 'Team' })).toBeVisible();
+      await page.getByRole('button', { name: 'Add agent' }).click();
+      await expect(page.getByText('Name is required')).toBeVisible();
+      await expectNoViolations(page, 'support staff with errors');
     });
 
     test('support page and inbox', async ({ page }) => {

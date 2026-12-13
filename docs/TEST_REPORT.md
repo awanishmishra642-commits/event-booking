@@ -1,23 +1,23 @@
 # Test report
 
-Generated 2026-12-13 11:03 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+Generated 2026-12-13 11:37 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
 
-**✅ 485 of 485 tests passed.** Nothing is skipped.
+**✅ 490 of 490 tests passed.** Nothing is skipped.
 
 ## Summary
 
 | Suite | What it runs against | Files | Tests | Passed | Failed | Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 391 | 391 | 0 | 13 s |
-| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 9 | 74 | 74 | 0 | 13 s |
-| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 20 | 20 | 0 | 56 s |
+| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 391 | 391 | 0 | 18 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 10 | 78 | 78 | 0 | 15 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 21 | 21 | 0 | 71 s |
 
 ## Coverage
 
 | App | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
 | API | 96.5% | 95.9% | 90.2% | 98.7% |
-| Web | 94.8% | 93.0% | 85.9% | 92.2% |
+| Web | 94.8% | 93.2% | 85.9% | 92.2% |
 
 HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
 
@@ -112,6 +112,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 | admin manages events › creates an event in the form, and customers can find and book it | desktop | ✅ passed |
 | admin manages events › rejects a duplicate event code on the code field | desktop | ✅ passed |
 | admin manages events › edits, adds seats and deletes; deleting cancels customers’ bookings | desktop | ✅ passed |
+| admin manages support staff › adds a support agent, who can then log in and open the inbox | desktop | ✅ passed |
 | accounts and sessions › a visitor signs up, stays logged in across reloads, and logs out | desktop | ✅ passed |
 | accounts and sessions › after logging in, the user returns to the page they asked for | desktop | ✅ passed |
 | accounts and sessions › a wrong password is refused with a clear message | desktop | ✅ passed |
@@ -559,24 +560,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ RatesService keeps serving the last good rates when a refresh fails
 - ✅ RatesService falls back to INR only when no rates have ever loaded
 
-**`apps/api/test/shared/money.test.ts`**
-
-- ✅ money toMinor(0) is 0
-- ✅ money toMinor(1) is 100
-- ✅ money toMinor(499.5) is 49950
-- ✅ money toMinor(19.99) is 1999
-- ✅ money toMinor(0.07) is 7
-- ✅ money toMinor(1000000) is 100000000
-- ✅ money fromMinor(1999) is 19.99
-- ✅ money fromMinor(0) is 0
-- ✅ money fromMinor(49950) is 499.5
-- ✅ money toMinor rejects 1.005 (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects 0.001 (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects NaN (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects Infinity (not a non-negative amount with at most 2 decimals)
-- ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
-- ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
-
 **`apps/api/test/support/in-memory-support.repository.test.ts`**
 
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
@@ -595,6 +578,24 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ /api/support/requests lets staff reply and resolve a request; the customer sees the reply
 - ✅ /api/support/requests needs a login
 
+**`apps/api/test/shared/money.test.ts`**
+
+- ✅ money toMinor(0) is 0
+- ✅ money toMinor(1) is 100
+- ✅ money toMinor(499.5) is 49950
+- ✅ money toMinor(19.99) is 1999
+- ✅ money toMinor(0.07) is 7
+- ✅ money toMinor(1000000) is 100000000
+- ✅ money fromMinor(1999) is 19.99
+- ✅ money fromMinor(0) is 0
+- ✅ money fromMinor(49950) is 499.5
+- ✅ money toMinor rejects 1.005 (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects 0.001 (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects NaN (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects Infinity (not a non-negative amount with at most 2 decimals)
+- ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
+- ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
+
 **`apps/api/test/users/ensure-admin.test.ts`**
 
 - ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
@@ -611,11 +612,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 ### Web
 
-**`apps/web/src/hooks/theme.test.ts`**
-
-- ✅ applySavedTheme puts the saved dark theme on <html> before anything renders
-- ✅ applySavedTheme leaves the light theme without the dark class
-
 **`apps/web/src/lib/api.test.ts`**
 
 - ✅ api client returns parsed JSON
@@ -630,6 +626,29 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ tokenStore persists the token across reloads via localStorage
 - ✅ tokenStore keeps a session-only token in sessionStorage, so it ends when the browser closes
 - ✅ tokenStore a remembered login replaces a session one, and vice versa
+
+**`apps/web/src/hooks/theme.test.ts`**
+
+- ✅ applySavedTheme puts the saved dark theme on <html> before anything renders
+- ✅ applySavedTheme leaves the light theme without the dark class
+
+**`apps/web/src/features/auth/auth.test.tsx`**
+
+- ✅ authentication route protection sends logged-out visitors to the login page
+- ✅ authentication route protection restores a saved session on reload and shows who is logged in
+- ✅ authentication route protection drops a saved session the server no longer accepts
+- ✅ authentication route protection keeps regular users out of admin pages
+- ✅ authentication route protection lets admins in and shows them the Admin link
+- ✅ authentication route protection sends logged-in users away from the login page
+- ✅ authentication login logs in and returns to the page the user originally asked for
+- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
+- ✅ authentication login keeps a normal login for this browser session only
+- ✅ authentication login shows the server message for wrong credentials
+- ✅ authentication login validates in the browser before calling the API
+- ✅ authentication register creates the account, logs in and lands on the events page
+- ✅ authentication register shows a taken email next to the email field
+- ✅ authentication register enforces the password length rules from the API
+- ✅ authentication logs out from the account menu
 
 **`apps/web/src/features/bookings/booking-dialog.test.tsx`**
 
@@ -660,6 +679,13 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ admin: manage events rejects adding zero or fractional seats
 - ✅ admin: manage events deletes an event after confirmation
 
+**`apps/web/src/features/admin/staff.test.tsx`**
+
+- ✅ admin: support staff is reachable from the admin events page and lists the team with roles
+- ✅ admin: support staff adds a support agent and shows them in the list
+- ✅ admin: support staff checks the form first, and shows a taken email on its field
+- ✅ admin: support staff is for admins only: support agents are sent back to events
+
 **`apps/web/src/features/support/support.test.tsx`**
 
 - ✅ Contact support (customers) sends a group booking request and lists it under my requests
@@ -670,24 +696,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ Support inbox (staff) lets support staff reply to and resolve an open request
 - ✅ Support inbox (staff) shows resolved requests on their own tab, and admins can use the inbox too
 - ✅ Booking more than the limit offers a group booking request when the 10-ticket limit is hit
-
-**`apps/web/src/features/auth/auth.test.tsx`**
-
-- ✅ authentication route protection sends logged-out visitors to the login page
-- ✅ authentication route protection restores a saved session on reload and shows who is logged in
-- ✅ authentication route protection drops a saved session the server no longer accepts
-- ✅ authentication route protection keeps regular users out of admin pages
-- ✅ authentication route protection lets admins in and shows them the Admin link
-- ✅ authentication route protection sends logged-in users away from the login page
-- ✅ authentication login logs in and returns to the page the user originally asked for
-- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
-- ✅ authentication login keeps a normal login for this browser session only
-- ✅ authentication login shows the server message for wrong credentials
-- ✅ authentication login validates in the browser before calling the API
-- ✅ authentication register creates the account, logs in and lands on the events page
-- ✅ authentication register shows a taken email next to the email field
-- ✅ authentication register enforces the password length rules from the API
-- ✅ authentication logs out from the account menu
 
 **`apps/web/src/features/events/currency.test.tsx`**
 
@@ -730,6 +738,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ admin manages events › creates an event in the form, and customers can find and book it (desktop)
 - ✅ admin manages events › rejects a duplicate event code on the code field (desktop)
 - ✅ admin manages events › edits, adds seats and deletes; deleting cancels customers’ bookings (desktop)
+- ✅ admin manages support staff › adds a support agent, who can then log in and open the inbox (desktop)
 
 **`e2e/tests/auth.spec.ts`**
 
