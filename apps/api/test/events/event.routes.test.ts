@@ -32,14 +32,27 @@ describe('Event routes', () => {
   }
 
   describe('authentication', () => {
+    it('lets visitors browse without logging in: the list, a search and one event', async () => {
+      const event = await createEvent();
+
+      const list = await request(ctx.app).get('/api/events');
+      const search = await request(ctx.app).get('/api/events/search').query({ q: event.name });
+      const one = await request(ctx.app).get(`/api/events/${event.id}`);
+
+      expect(list.status).toBe(200);
+      expect(list.body.data.map((e: { id: string }) => e.id)).toContain(event.id);
+      expect(search.body.data.map((e: { id: string }) => e.id)).toContain(event.id);
+      expect(one.status).toBe(200);
+      expect(one.body.name).toBe(event.name);
+      expect((await request(ctx.app).get(`/api/events/${MISSING_ID}`)).status).toBe(404);
+    });
+
     it.each([
       ['post', '/api/events'],
-      ['get', '/api/events'],
-      ['get', '/api/events/search'],
-      ['get', `/api/events/${MISSING_ID}`],
       ['put', `/api/events/${MISSING_ID}`],
+      ['post', `/api/events/${MISSING_ID}/book`],
       ['delete', `/api/events/${MISSING_ID}`],
-    ] as const)('%s %s responds 401 without a token', async (method, path) => {
+    ] as const)('%s %s responds 401 without logging in', async (method, path) => {
       const res = await request(ctx.app)[method](path);
 
       expect(res.status).toBe(401);
