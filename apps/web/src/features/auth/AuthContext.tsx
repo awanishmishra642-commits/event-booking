@@ -22,6 +22,8 @@ interface AuthContextValue {
   login(credentials: { email: string; password: string; rememberMe: boolean }): Promise<void>;
   register(details: { name: string; email: string; password: string }): Promise<void>;
   logout(): Promise<void>;
+  /** The API returned a fresher copy of the logged-in user (e.g. email now confirmed). */
+  updateUser(user: User): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -78,6 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A new account starts with a normal session; "remember me" is offered at login.
       register: async (details) =>
         startSession(await api.post<AuthResponse>('/api/auth/register', details)),
+      updateUser: (user) =>
+        setState((current) =>
+          current.status === 'authenticated' && current.user.id === user.id
+            ? { status: 'authenticated', user }
+            : current,
+        ),
       logout: async () => {
         // Even if the server can't be reached, the app forgets the user.
         await api.post('/api/auth/logout').catch(() => undefined);

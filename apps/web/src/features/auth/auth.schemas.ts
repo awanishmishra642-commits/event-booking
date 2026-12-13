@@ -16,5 +16,8 @@ export const registerSchema = z.object({
     .max(72, 'Password must be at most 72 characters'),
 });
 
+export const forgotPasswordSchema = z.object({ email: registerSchema.shape.email });
+export const resetPasswordSchema = z.object({ password: registerSchema.shape.password });
+
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;

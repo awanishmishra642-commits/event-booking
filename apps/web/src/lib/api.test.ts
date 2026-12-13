@@ -58,10 +58,14 @@ describe('api client', () => {
     expect(new URL(url).search).toBe('?q=rock+night&page=2');
   });
 
-  it('resolves 204 No Content to undefined', async () => {
-    server.use(http.delete('/api/events/1', () => new HttpResponse(null, { status: 204 })));
+  it('resolves an empty 204 or 202 to undefined', async () => {
+    server.use(
+      http.delete('/api/events/1', () => new HttpResponse(null, { status: 204 })),
+      http.post('/api/auth/forgot-password', () => new HttpResponse(null, { status: 202 })),
+    );
 
     await expect(api.delete('/api/events/1')).resolves.toBeUndefined();
+    await expect(api.post('/api/auth/forgot-password', {})).resolves.toBeUndefined();
   });
 
   it('turns the API error shape into an ApiError with field errors', async () => {

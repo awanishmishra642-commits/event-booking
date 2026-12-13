@@ -40,13 +40,21 @@ export function LoginPage() {
           error={formState.errors.email?.message}
           {...register('email')}
         />
-        <TextField
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          error={formState.errors.password?.message}
-          {...register('password')}
-        />
+        <div>
+          <TextField
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            error={formState.errors.password?.message}
+            {...register('password')}
+          />
+          <Link
+            to="/forgot-password"
+            className="mt-1.5 inline-block text-sm font-semibold text-accent hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <div className="flex items-start gap-2.5 text-sm">
           <input
             id="remember-me"

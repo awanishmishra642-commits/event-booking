@@ -5,6 +5,7 @@ import { useAuth } from '../features/auth/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { AccountMenu } from './AccountMenu';
 import { CurrencyPicker } from './CurrencyPicker';
+import { VerifyEmailBanner } from './VerifyEmailBanner';
 
 /**
  * One nav for every screen size: a bottom tab bar on phones, pills in the header from `sm` up.
@@ -100,6 +101,7 @@ export function Layout() {
           </div>
         </div>
       </header>
+      <VerifyEmailBanner />
       <main id="main" className="mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 sm:py-10">
         <Outlet />
       </main>

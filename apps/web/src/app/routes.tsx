@@ -2,7 +2,10 @@ import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router';
 import { Spinner } from '../components/ui/Spinner';
 import { GuestOnly, RequireAdmin, RequireAuth, RequireStaff } from '../features/auth/guards';
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
+import { VerifyEmailPage } from '../features/auth/VerifyEmailPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { MyBookingsPage } from '../features/bookings/MyBookingsPage';
 import { EventPage } from '../features/events/EventPage';
@@ -29,6 +32,9 @@ export const routes: RouteObject[] = [
       { path: '/register', element: <RegisterPage /> },
     ],
   },
+  // From emailed links: work whether or not someone is logged in.
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
     path: '/',
     element: <Layout />,
@@ -36,6 +42,7 @@ export const routes: RouteObject[] = [
       // Public: anyone can browse and share events.
       { index: true, element: <EventsPage /> },
       { path: 'events/:id', element: <EventPage /> },
+      { path: 'verify-email', element: <VerifyEmailPage /> },
       {
         element: <RequireAuth />,
         children: [

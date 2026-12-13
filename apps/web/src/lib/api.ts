@@ -118,8 +118,9 @@ async function request<T>(
     if (response.status === 401 && path !== '/api/auth/login') listeners.forEach((l) => l());
     throw await toApiError(response);
   }
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  // 202 Accepted and 204 No Content may have no body.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const api = {
