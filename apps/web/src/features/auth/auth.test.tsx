@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw-server';
 import { admin, alice, apiError, meAs, noEvents } from '../../../test/fixtures';
 import { renderApp } from '../../../test/render';
-import { tokenStore } from '../../lib/api';
+
+/** The session lives only in the HttpOnly cookie: nothing a script could steal. */
+const expectNothingStored = () => {
+  expect(Object.keys(localStorage).filter((k) => k.includes('token'))).toEqual([]);
+  expect(Object.keys(sessionStorage)).toEqual([]);
+};
 
 describe('authentication', () => {
   describe('route protection', () => {
@@ -32,10 +37,9 @@ describe('authentication', () => {
         ),
       );
 
-      renderApp('/', { token: 'expired-token' });
+      renderApp('/bookings', { token: 'expired-token' });
 
       expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
-      expect(tokenStore.get()).toBeNull();
     });
 
     it('keeps regular users out of admin pages', async () => {
@@ -83,7 +87,7 @@ describe('authentication', () => {
       await user.click(screen.getByRole('button', { name: 'Log in' }));
 
       await waitFor(() => expect(router.state.location.pathname).toBe('/bookings'));
-      expect(tokenStore.get()).toBe('new-token');
+      expectNothingStored();
     });
 
     it('remembers the login across browser restarts only when "Remember me" is ticked', async () => {
@@ -104,7 +108,7 @@ describe('authentication', () => {
       await user.click(remember);
       await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-      await waitFor(() => expect(localStorage.getItem('stubly.token')).toBe('token-1'));
+      await waitFor(() => expect(bodies).toHaveLength(1));
       expect(bodies[0]).toEqual({
         email: 'alice@example.com',
         password: 'Sup3r-secret',
@@ -127,9 +131,7 @@ describe('authentication', () => {
       await user.type(screen.getByLabelText('Password'), 'Sup3r-secret');
       await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-      await waitFor(() => expect(sessionStorage.getItem('stubly.token')).toBe('session-token'));
-      expect(localStorage.getItem('stubly.token')).toBeNull();
-      expect(body).toMatchObject({ rememberMe: false });
+      await waitFor(() => expect(body).toMatchObject({ rememberMe: false }));
     });
 
     it('shows the server message for wrong credentials', async () => {
@@ -181,7 +183,7 @@ describe('authentication', () => {
         email: 'alice@example.com',
         password: 'Sup3r-secret',
       });
-      expect(tokenStore.get()).toBe('fresh-token');
+      expectNothingStored();
     });
 
     it('shows a taken email next to the email field', async () => {
@@ -212,14 +214,39 @@ describe('authentication', () => {
     });
   });
 
-  it('logs out from the account menu', async () => {
-    server.use(meAs(alice), noEvents);
-    const { user, router } = renderApp('/', { token: 't' });
+  it('logs out from the account menu, ending the session on the server', async () => {
+    let loggedOut = false;
+    server.use(
+      meAs(alice),
+      noEvents,
+      http.post('/api/auth/logout', () => {
+        loggedOut = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user, router } = renderApp('/bookings', { token: 't' });
+    server.use(http.get('/api/bookings/me', () => HttpResponse.json({ data: [] })));
 
     await user.click(await screen.findByRole('button', { name: /account menu/i }));
     await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Log out' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    expect(tokenStore.get()).toBeNull();
+    expect(loggedOut).toBe(true);
+  });
+
+  it('never sends a token header: the browser sends the HttpOnly cookie itself', async () => {
+    const headers: (string | null)[] = [];
+    server.use(
+      http.get('/api/auth/me', ({ request }) => {
+        headers.push(request.headers.get('authorization'));
+        return HttpResponse.json({ user: alice });
+      }),
+      noEvents,
+    );
+
+    renderApp('/', { token: 't' });
+
+    expect(await screen.findByRole('button', { name: /account menu/i })).toBeInTheDocument();
+    expect(headers).toEqual([null]);
   });
 });

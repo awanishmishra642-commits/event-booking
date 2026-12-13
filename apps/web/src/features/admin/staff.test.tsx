@@ -112,4 +112,36 @@ describe('admin: support staff', () => {
 
     expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument();
   });
+
+  it('removes a support agent after confirming, and never offers it for admins', async () => {
+    const list = staffList([admin, sam]);
+    let removed: string | undefined;
+    server.use(
+      meAs(admin),
+      list.handler,
+      http.delete('/api/admin/staff/:id', ({ params }) => {
+        removed = String(params.id);
+        list.set([admin]);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderApp('/admin/staff', { token: 't' });
+
+    const rows = within(await screen.findByRole('list', { name: 'Team' })).getAllByRole('listitem');
+    expect(within(rows[0]!).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
+    await user.click(within(rows[1]!).getByRole('button', { name: 'Remove Sam Support' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove Sam Support?' });
+    expect(dialog).toHaveTextContent(/logged out everywhere/);
+    await user.click(within(dialog).getByRole('button', { name: 'Remove agent' }));
+
+    expect(
+      await screen.findByText('Sam Support is no longer on the support team.'),
+    ).toBeInTheDocument();
+    expect(removed).toBe(sam.id);
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Team' })).getAllByRole('listitem'),
+      ).toHaveLength(1),
+    );
+  });
 });
