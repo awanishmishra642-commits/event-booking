@@ -28,20 +28,23 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
     rememberExpiresIn: config.jwtRememberExpiresIn,
     clock: systemClock,
   });
+  const userRepository = new PrismaUserRepository(db);
   const authService = new AuthService(
-    new PrismaUserRepository(db),
+    userRepository,
     new BcryptPasswordHasher(config.bcryptRounds),
     tokenService,
   );
 
   const eventRepository = new PrismaEventRepository(db);
   const eventService = new EventService(eventRepository, systemClock);
+  const bookingService = new BookingService(new PrismaBookingRepository(db), systemClock);
   const supportService = new SupportService(
     new PrismaSupportRequestRepository(db),
     eventRepository,
+    userRepository,
+    bookingService,
     systemClock,
   );
-  const bookingService = new BookingService(new PrismaBookingRepository(db), systemClock);
   const geoService = new GeoService(new IpapiGeoLookup(), systemClock);
   const ratesService = new RatesService(new OpenErApiRates(), systemClock);
 

@@ -43,7 +43,7 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   const supportRequests = new InMemorySupportRequestRepository(store, (id) =>
     users.users.find((u) => u.id === id),
   );
-  const supportService = new SupportService(supportRequests, events, clock);
+  const supportService = new SupportService(supportRequests, events, users, bookingService, clock);
   // Offline by default: no visitor is located, and only rupees are offered.
   const geoService = new GeoService({ lookup: async () => null }, clock);
   const ratesService = new RatesService(

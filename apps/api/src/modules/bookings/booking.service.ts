@@ -113,6 +113,27 @@ export class BookingService {
     return { booking: toBookingView(outcome.booking), replayed: outcome.replayed };
   }
 
+  /**
+   * Support staff booking for a customer (bulk bookings): no per-person limit, and the
+   * booking records who made it. Seats and "event started" rules still apply.
+   */
+  async bookForCustomer(
+    staffId: string,
+    customerId: string,
+    eventId: string,
+    tickets: number,
+  ): Promise<BookingView> {
+    const outcome = await this.bookings.book({
+      userId: customerId,
+      eventId,
+      tickets,
+      now: this.clock.now(),
+      bookedById: staffId,
+    });
+    if (!outcome.ok) throw bookingError(outcome, tickets);
+    return toBookingView(outcome.booking);
+  }
+
   async listMine(userId: string): Promise<MyBookingView[]> {
     const now = this.clock.now();
     return (await this.bookings.listForUser(userId)).map((b: BookingWithEvent) => ({

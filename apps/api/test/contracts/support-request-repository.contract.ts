@@ -129,6 +129,10 @@ export function supportRequestRepositoryContract(
         ['Alice', 'The jazz one'],
       ]);
       expect(thread?.updatedAt).toEqual(later(2));
+      await expect(requests.findDetailById(request.id)).resolves.toEqual(thread);
+      await expect(
+        requests.findDetailById('00000000-0000-0000-0000-000000000000'),
+      ).resolves.toBeNull();
       await expect(
         requests.addMessage({
           requestId: '00000000-0000-0000-0000-000000000000',

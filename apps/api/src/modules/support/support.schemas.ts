@@ -4,11 +4,10 @@ import { z } from 'zod';
 export const SELF_SERVICE_TICKET_LIMIT = 10;
 const MAX_BULK_TICKETS = 10_000;
 
-const message = z
-  .string({ error: 'Message is required' })
-  .trim()
-  .min(1, 'Tell us what you need')
-  .max(2000, 'Keep it under 2000 characters');
+const text = (empty: string) =>
+  z.string({ error: empty }).trim().min(1, empty).max(2000, 'Keep it under 2000 characters');
+
+const message = text('Tell us what you need');
 
 const bulkBooking = z.object({
   kind: z.literal('BULK_BOOKING'),
@@ -21,6 +20,12 @@ const bulkBooking = z.object({
       `Up to ${SELF_SERVICE_TICKET_LIMIT} tickets can be booked directly`,
     )
     .max(MAX_BULK_TICKETS),
+  /** The account the tickets are booked on (usually the customer's own). */
+  contactEmail: z
+    .string({ error: 'Enter the email of the account to book on' })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Enter a valid email address').max(254)),
   message,
 });
 
@@ -34,18 +39,18 @@ export const createSupportRequestSchema = z.discriminatedUnion('kind', [bulkBook
   error: 'Kind must be BULK_BOOKING or GENERAL',
 });
 
-export const supportStatusSchema = z.enum(['OPEN', 'RESOLVED']);
+export const supportStatusSchema = z.enum(['OPEN', 'RESOLVED', 'CLOSED']);
 
 export const listSupportRequestsQuery = z.object({ status: supportStatusSchema.optional() });
 
-export const updateSupportRequestSchema = z
-  .object({
-    status: supportStatusSchema.optional(),
-    response: z.string().trim().min(1, 'Reply cannot be empty').max(2000).optional(),
-  })
-  .refine((v) => v.status !== undefined || v.response !== undefined, {
-    message: 'Send a status, a response, or both',
-  });
+export const sendMessageSchema = z.object({ body: text('Write a message') });
+
+/** The customer's answer to "Did this solve your problem?". */
+export const feedbackSchema = z.object({
+  resolved: z.boolean({ error: 'Say whether it was resolved' }),
+  /** Why not, when reopening. */
+  message: text('Write a message').optional(),
+});
 
 export type CreateSupportRequestInput = z.infer<typeof createSupportRequestSchema>;
-export type UpdateSupportRequestInput = z.infer<typeof updateSupportRequestSchema>;
+export type FeedbackInput = z.infer<typeof feedbackSchema>;

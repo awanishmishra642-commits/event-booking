@@ -1,5 +1,6 @@
 export type SupportRequestKind = 'BULK_BOOKING' | 'GENERAL';
-export type SupportRequestStatus = 'OPEN' | 'RESOLVED';
+/** OPEN → RESOLVED (support) → CLOSED (customer confirms) or back to OPEN (customer reopens). */
+export type SupportRequestStatus = 'OPEN' | 'RESOLVED' | 'CLOSED';
 
 export interface SupportRequestRecord {
   id: string;
@@ -7,19 +8,31 @@ export interface SupportRequestRecord {
   kind: SupportRequestKind;
   eventId: string | null;
   tickets: number | null;
+  /** Bulk bookings: the account (by email) to book the tickets on. */
+  contactEmail: string | null;
+  /** The customer's opening message. */
   message: string;
   status: SupportRequestStatus;
-  /** The staff reply the customer sees. */
-  response: string | null;
   handledById: string | null;
+  /** The booking support made for a bulk request. */
+  bookingId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-/** A request with what the screens need about its event and its author. */
+export interface SupportMessage {
+  id: string;
+  body: string;
+  fromStaff: boolean;
+  author: { id: string; name: string };
+  createdAt: Date;
+}
+
+/** A request with what the screens need: its event, its author and the conversation. */
 export interface SupportRequestWithDetails extends SupportRequestRecord {
   event: { id: string; code: string; name: string } | null;
   user: { id: string; name: string; email: string };
+  messages: SupportMessage[];
 }
 
 export interface NewSupportRequest {
@@ -27,14 +40,23 @@ export interface NewSupportRequest {
   kind: SupportRequestKind;
   eventId: string | null;
   tickets: number | null;
+  contactEmail: string | null;
   message: string;
+  now: Date;
+}
+
+export interface NewSupportMessage {
+  requestId: string;
+  authorId: string;
+  fromStaff: boolean;
+  body: string;
   now: Date;
 }
 
 export interface SupportRequestUpdate {
   status?: SupportRequestStatus;
-  response?: string;
-  handledById: string;
+  handledById?: string;
+  bookingId?: string;
   now: Date;
 }
 
@@ -42,10 +64,13 @@ export interface SupportRequestUpdate {
 export interface SupportRequestRepository {
   create(data: NewSupportRequest): Promise<SupportRequestRecord>;
   findById(id: string): Promise<SupportRequestRecord | null>;
+  findDetailById(id: string): Promise<SupportRequestWithDetails | null>;
   /** A customer's own requests, newest first. */
   listForUser(userId: string): Promise<SupportRequestWithDetails[]>;
   /** The staff inbox, oldest first so nothing waits forever. */
   list(filter: { status?: SupportRequestStatus }): Promise<SupportRequestWithDetails[]>;
+  /** Adds to the conversation and bumps updatedAt. Null when the request does not exist. */
+  addMessage(message: NewSupportMessage): Promise<SupportMessage | null>;
   /** Null when the request does not exist. */
   update(id: string, change: SupportRequestUpdate): Promise<SupportRequestRecord | null>;
 }

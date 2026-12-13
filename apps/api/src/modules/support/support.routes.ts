@@ -4,14 +4,19 @@ import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import type { TokenService } from '../auth/auth.types.js';
 import {
   createSupportRequestSchema,
+  feedbackSchema,
   listSupportRequestsQuery,
-  updateSupportRequestSchema,
+  sendMessageSchema,
 } from './support.schemas.js';
 import type { SupportService } from './support.service.js';
 
+const requestId = (raw: string | undefined) => parseIdOr404(raw, 'Support request not found');
+
 /**
- * /api/support/requests: any logged-in customer asks (POST) and sees their own (GET /mine);
- * SUPPORT and ADMIN staff get the inbox (GET) and reply or resolve (PATCH /:id).
+ * /api/support/requests
+ * - any logged-in customer: POST / (ask), GET /mine, POST /:id/messages on their own,
+ *   POST /:id/feedback once support resolves it
+ * - SUPPORT and ADMIN staff: GET / (inbox), POST /:id/messages, /:id/resolve, /:id/book
  */
 export function supportRouter(support: SupportService, tokens: TokenService): Router {
   const router = Router();
@@ -31,9 +36,22 @@ export function supportRouter(support: SupportService, tokens: TokenService): Ro
     res.json({ data: await support.inbox(status) });
   });
 
-  router.patch('/:id', staffOnly, validateBody(updateSupportRequestSchema), async (req, res) => {
-    const id = parseIdOr404(req.params.id, 'Support request not found');
-    res.json(await support.update(id, req.auth!.userId, req.body));
+  router.post('/:id/messages', validateBody(sendMessageSchema), async (req, res) => {
+    const { userId, role } = req.auth!;
+    const actor = { userId, staff: role === 'SUPPORT' || role === 'ADMIN' };
+    res.status(201).json(await support.sendMessage(actor, requestId(req.params.id), req.body.body));
+  });
+
+  router.post('/:id/resolve', staffOnly, async (req, res) => {
+    res.json(await support.resolve(req.auth!.userId, requestId(req.params.id)));
+  });
+
+  router.post('/:id/feedback', validateBody(feedbackSchema), async (req, res) => {
+    res.json(await support.feedback(req.auth!.userId, requestId(req.params.id), req.body));
+  });
+
+  router.post('/:id/book', staffOnly, async (req, res) => {
+    res.json(await support.book(req.auth!.userId, requestId(req.params.id)));
   });
 
   return router;

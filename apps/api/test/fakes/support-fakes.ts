@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  NewSupportMessage,
   NewSupportRequest,
+  SupportMessage,
   SupportRequestRecord,
   SupportRequestRepository,
   SupportRequestStatus,
@@ -9,11 +11,22 @@ import type {
 } from '../../src/modules/support/support.repository.js';
 import { InMemoryStore, type StoredUser } from './in-memory-store.js';
 
+interface StoredMessage {
+  id: string;
+  requestId: string;
+  authorId: string;
+  fromStaff: boolean;
+  body: string;
+  createdAt: Date;
+}
+
 /**
- * In-memory SupportRequestRepository. Who asked comes from `findUser`, by default the
- * store's users; the test app passes a lookup into its user repository instead.
+ * In-memory SupportRequestRepository. People come from `findUser`, by default the store's
+ * users; the test app passes a lookup into its user repository instead.
  */
 export class InMemorySupportRequestRepository implements SupportRequestRepository {
+  private readonly messages: StoredMessage[] = [];
+
   constructor(
     private readonly store = new InMemoryStore(),
     private readonly findUser: (id: string) => StoredUser | undefined = (id) =>
@@ -25,8 +38,8 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
       id: randomUUID(),
       ...data,
       status: 'OPEN',
-      response: null,
       handledById: null,
+      bookingId: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -37,6 +50,11 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
   async findById(id: string): Promise<SupportRequestRecord | null> {
     const found = this.store.supportRequests.find((r) => r.id === id);
     return found ? { ...found } : null;
+  }
+
+  async findDetailById(id: string): Promise<SupportRequestWithDetails | null> {
+    const found = this.store.supportRequests.find((r) => r.id === id);
+    return found ? this.withDetails(found) : null;
   }
 
   async listForUser(userId: string): Promise<SupportRequestWithDetails[]> {
@@ -53,17 +71,36 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
       .map((r) => this.withDetails(r));
   }
 
+  async addMessage({ now, ...data }: NewSupportMessage): Promise<SupportMessage | null> {
+    const request = this.store.supportRequests.find((r) => r.id === data.requestId);
+    if (!request) return null;
+    const message: StoredMessage = { id: randomUUID(), ...data, createdAt: now };
+    this.messages.push(message);
+    request.updatedAt = now;
+    return this.toMessage(message);
+  }
+
   async update(
     id: string,
-    { status, response, handledById, now }: SupportRequestUpdate,
+    { status, handledById, bookingId, now }: SupportRequestUpdate,
   ): Promise<SupportRequestRecord | null> {
     const found = this.store.supportRequests.find((r) => r.id === id);
     if (!found) return null;
     if (status !== undefined) found.status = status;
-    if (response !== undefined) found.response = response;
-    found.handledById = handledById;
+    if (handledById !== undefined) found.handledById = handledById;
+    if (bookingId !== undefined) found.bookingId = bookingId;
     found.updatedAt = now;
     return { ...found };
+  }
+
+  private toMessage({ id, body, fromStaff, authorId, createdAt }: StoredMessage): SupportMessage {
+    return {
+      id,
+      body,
+      fromStaff,
+      author: { id: authorId, name: this.findUser(authorId)?.name ?? 'Unknown' },
+      createdAt,
+    };
   }
 
   private withDetails(r: SupportRequestRecord): SupportRequestWithDetails {
@@ -73,6 +110,10 @@ export class InMemorySupportRequestRepository implements SupportRequestRepositor
       ...r,
       event: event ? { id: event.id, code: event.code, name: event.name } : null,
       user: { id: r.userId, name: user?.name ?? 'Unknown', email: user?.email ?? '' },
+      messages: this.messages
+        .filter((m) => m.requestId === r.id)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .map((m) => this.toMessage(m)),
     };
   }
 }
