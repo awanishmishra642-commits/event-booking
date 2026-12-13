@@ -35,34 +35,37 @@ enum BookingStatus {
 }
 
 model User {
-  id                    String    @id @default(uuid()) @db.Uuid
-  name                  String
-  email                 String    @unique // stored lower-cased
-  passwordHash          String    @map("password_hash")
-  role                  Role      @default(USER)
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  bookings              Booking[] @relation("BookingOwner")
+  id                     String           @id @default(uuid()) @db.Uuid
+  name                   String
+  email                  String           @unique // stored lower-cased
+  passwordHash           String           @map("password_hash")
+  role                   Role             @default(USER)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  bookings               Booking[]        @relation("BookingOwner")
   /// Bookings this staff member made on a customer's behalf.
-  bookingsMadeForOthers Booking[] @relation("BookedBy")
+  bookingsMadeForOthers  Booking[]        @relation("BookedBy")
+  supportRequests        SupportRequest[] @relation("SupportRequester")
+  supportRequestsHandled SupportRequest[] @relation("SupportHandler")
 
   @@map("users")
 }
 
 model Event {
-  id             String        @id @default(uuid()) @db.Uuid
-  code           String        @unique // trimmed + upper-cased (BR-1)
-  name           String
-  venue          String
-  category       EventCategory
-  startsAt       DateTime      @map("starts_at") @db.Timestamptz
-  priceMinor     Int           @map("price_minor")
-  seatsAvailable Int           @map("seats_available")
+  id              String           @id @default(uuid()) @db.Uuid
+  code            String           @unique // trimmed + upper-cased (BR-1)
+  name            String
+  venue           String
+  category        EventCategory
+  startsAt        DateTime         @map("starts_at") @db.Timestamptz
+  priceMinor      Int              @map("price_minor")
+  seatsAvailable  Int              @map("seats_available")
   /// IANA time zone of the venue, e.g. "Asia/Kolkata": events show local venue time.
-  timezone       String        @default("Asia/Kolkata")
-  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
-  bookings       Booking[]
+  timezone        String           @default("Asia/Kolkata")
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  bookings        Booking[]
+  supportRequests SupportRequest[]
 
   @@index([startsAt])
   @@index([category, startsAt])
@@ -91,4 +94,37 @@ model Booking {
   @@index([userId, bookedAt])
   @@index([eventId, userId])
   @@map("bookings")
+}
+
+enum SupportRequestKind {
+  BULK_BOOKING
+  GENERAL
+}
+
+enum SupportRequestStatus {
+  OPEN
+  RESOLVED
+}
+
+/// A customer's question or bulk-booking request, handled by support staff.
+model SupportRequest {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @map("user_id") @db.Uuid
+  kind        SupportRequestKind
+  eventId     String?              @map("event_id") @db.Uuid
+  tickets     Int?
+  message     String
+  status      SupportRequestStatus @default(OPEN)
+  response    String?
+  handledById String?              @map("handled_by_id") @db.Uuid
+  createdAt   DateTime             @map("created_at") @db.Timestamptz
+  updatedAt   DateTime             @map("updated_at") @db.Timestamptz
+
+  user      User   @relation("SupportRequester", fields: [userId], references: [id])
+  handledBy User?  @relation("SupportHandler", fields: [handledById], references: [id])
+  event     Event? @relation(fields: [eventId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("support_requests")
 }

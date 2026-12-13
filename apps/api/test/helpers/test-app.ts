@@ -12,6 +12,8 @@ import {
 import { InMemoryBookingRepository } from '../fakes/booking-fakes.js';
 import { InMemoryEventRepository } from '../fakes/event-fakes.js';
 import { InMemoryStore } from '../fakes/in-memory-store.js';
+import { InMemorySupportRequestRepository } from '../fakes/support-fakes.js';
+import { SupportService } from '../../src/modules/support/support.service.js';
 import { FixedClock } from './fixed-clock.js';
 
 /** "Now" inside HTTP tests. Events must start after this. */
@@ -37,6 +39,11 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   const authService = new AuthService(users, new FakePasswordHasher(), tokens);
   const eventService = new EventService(events, clock);
   const bookingService = new BookingService(bookings, clock);
+  // Who asked comes from the registered users, as the real join on users would show it.
+  const supportRequests = new InMemorySupportRequestRepository(store, (id) =>
+    users.users.find((u) => u.id === id),
+  );
+  const supportService = new SupportService(supportRequests, events, clock);
   // Offline by default: no visitor is located, and only rupees are offered.
   const geoService = new GeoService({ lookup: async () => null }, clock);
   const ratesService = new RatesService(
@@ -54,6 +61,7 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
     bookingService,
     geoService,
     ratesService,
+    supportService,
     tokenService: tokens,
     corsOrigins: ['http://localhost:5173'],
     authRateLimit: { windowMs: 60_000, limit: 1_000 },

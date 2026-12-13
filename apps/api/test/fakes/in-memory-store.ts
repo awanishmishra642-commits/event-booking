@@ -1,8 +1,15 @@
 import type { BookingRecord } from '../../src/modules/bookings/booking.types.js';
 import type { EventRecord } from '../../src/modules/events/event.types.js';
+import type { SupportRequestRecord } from '../../src/modules/support/support.repository.js';
 
 export type StoredEvent = EventRecord & { deletedAt: Date | null };
 export type StoredBooking = BookingRecord & { idempotencyKey: string | null };
+/** Just what other fakes need to show about a person. */
+export interface StoredUser {
+  id: string;
+  name: string;
+  email: string;
+}
 
 /**
  * The shared "tables" behind the in-memory fakes. Repositories that must see each other's
@@ -12,4 +19,6 @@ export type StoredBooking = BookingRecord & { idempotencyKey: string | null };
 export class InMemoryStore {
   readonly events: StoredEvent[] = [];
   readonly bookings: StoredBooking[] = [];
+  readonly users: StoredUser[] = [];
+  readonly supportRequests: SupportRequestRecord[] = [];
 }

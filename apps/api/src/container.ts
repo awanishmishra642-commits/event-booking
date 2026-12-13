@@ -10,6 +10,8 @@ import { GeoService } from './modules/locale/geo.service.js';
 import { IpapiGeoLookup, OpenErApiRates } from './modules/locale/http-adapters.js';
 import { RatesService } from './modules/locale/rates.service.js';
 import { PrismaEventRepository } from './modules/events/prisma-event.repository.js';
+import { PrismaSupportRequestRepository } from './modules/support/prisma-support.repository.js';
+import { SupportService } from './modules/support/support.service.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { systemClock } from './shared/clock.js';
 import { createPrismaClient, type Database } from './shared/db/prisma.js';
@@ -32,7 +34,13 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
     tokenService,
   );
 
-  const eventService = new EventService(new PrismaEventRepository(db), systemClock);
+  const eventRepository = new PrismaEventRepository(db);
+  const eventService = new EventService(eventRepository, systemClock);
+  const supportService = new SupportService(
+    new PrismaSupportRequestRepository(db),
+    eventRepository,
+    systemClock,
+  );
   const bookingService = new BookingService(new PrismaBookingRepository(db), systemClock);
   const geoService = new GeoService(new IpapiGeoLookup(), systemClock);
   const ratesService = new RatesService(new OpenErApiRates(), systemClock);
@@ -45,6 +53,7 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       bookingService,
       geoService,
       ratesService,
+      supportService,
       tokenService,
       corsOrigins: config.corsOrigins,
       authRateLimit: config.authRateLimit,
