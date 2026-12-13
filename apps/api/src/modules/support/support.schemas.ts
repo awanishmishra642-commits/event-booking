@@ -9,6 +9,12 @@ const text = (empty: string) =>
 
 const message = text('Tell us what you need');
 
+const accountEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Enter a valid email address').max(254));
+
 const bulkBooking = z.object({
   kind: z.literal('BULK_BOOKING'),
   eventId: z.uuid('Choose an event'),
@@ -20,12 +26,8 @@ const bulkBooking = z.object({
       `Up to ${SELF_SERVICE_TICKET_LIMIT} tickets can be booked directly`,
     )
     .max(MAX_BULK_TICKETS),
-  /** The account the tickets are booked on (usually the customer's own). */
-  contactEmail: z
-    .string({ error: 'Enter the email of the account to book on' })
-    .trim()
-    .toLowerCase()
-    .pipe(z.email('Enter a valid email address').max(254)),
+  /** The account to book on, if not the customer's own. */
+  contactEmail: accountEmail.optional(),
   message,
 });
 
@@ -52,5 +54,18 @@ export const feedbackSchema = z.object({
   message: text('Write a message').optional(),
 });
 
+/** Staff booking a group request: what was agreed in the chat, if not what was asked. */
+export const bookRequestSchema = z.object({
+  tickets: z
+    .number({ error: 'Tickets must be a number' })
+    .int('Tickets must be a whole number')
+    .min(1, 'Book at least 1 ticket')
+    .max(MAX_BULK_TICKETS)
+    .optional(),
+  /** The account to book on; defaults to the request's account email, then its author. */
+  email: accountEmail.optional(),
+});
+
+export type BookRequestInput = z.infer<typeof bookRequestSchema>;
 export type CreateSupportRequestInput = z.infer<typeof createSupportRequestSchema>;
 export type FeedbackInput = z.infer<typeof feedbackSchema>;

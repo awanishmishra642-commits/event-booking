@@ -3,7 +3,11 @@ import { AppError } from '../../shared/errors/app-error.js';
 import type { BookingService } from '../bookings/booking.service.js';
 import type { EventRepository } from '../events/event.repository.js';
 import type { UserRepository } from '../users/user.repository.js';
-import type { CreateSupportRequestInput, FeedbackInput } from './support.schemas.js';
+import type {
+  BookRequestInput,
+  CreateSupportRequestInput,
+  FeedbackInput,
+} from './support.schemas.js';
 import type {
   SupportRequestRecord,
   SupportRequestRepository,
@@ -46,7 +50,7 @@ export class SupportService {
       kind: input.kind,
       eventId: input.eventId ?? null,
       tickets: input.kind === 'BULK_BOOKING' ? input.tickets : null,
-      contactEmail: input.kind === 'BULK_BOOKING' ? input.contactEmail : null,
+      contactEmail: (input.kind === 'BULK_BOOKING' && input.contactEmail) || null,
       message: input.message,
       now: this.clock.now(),
     });
@@ -113,39 +117,46 @@ export class SupportService {
     return this.detail(id);
   }
 
-  /** Staff book a bulk request's tickets on the account it names, once. */
-  async book(staffId: string, id: string): Promise<SupportRequestWithDetails> {
+  /**
+   * Staff book a group request, once. By default: the tickets asked for, on the account
+   * the request names, or else on the account of whoever asked. Staff can change both to
+   * what was agreed in the chat.
+   */
+  async book(
+    staffId: string,
+    id: string,
+    change: BookRequestInput = {},
+  ): Promise<SupportRequestWithDetails> {
     const request = await this.visibleTo({ userId: staffId, staff: true }, id);
-    if (request.kind !== 'BULK_BOOKING' || !request.eventId || !request.tickets) {
+    if (request.kind !== 'BULK_BOOKING' || !request.eventId) {
       throw stateError('Only group booking requests can be booked');
     }
     if (request.bookingId) throw stateError('Tickets were already booked for this request');
     if (request.status === 'CLOSED') throw stateError('This request is closed');
 
-    const email = request.contactEmail ?? '';
-    const customer = await this.users.findByEmail(email);
+    const tickets = change.tickets ?? request.tickets;
+    if (!tickets) throw stateError('Say how many tickets to book');
+    const email = change.email ?? request.contactEmail;
+    const customer = email
+      ? await this.users.findByEmail(email)
+      : await this.users.findById(request.userId);
     if (!customer) {
       throw new AppError(
         'NOT_FOUND',
-        `No account uses ${email}. Ask the customer to sign up with it, or to send the right email.`,
+        `No account uses ${email}. Check the email, or ask the customer to sign up with it.`,
       );
     }
     const event = await this.events.findById(request.eventId);
     if (!event) throw new AppError('NOT_FOUND', 'Event not found');
 
-    const booking = await this.bookings.bookForCustomer(
-      staffId,
-      customer.id,
-      event.id,
-      request.tickets,
-    );
+    const booking = await this.bookings.bookForCustomer(staffId, customer.id, event.id, tickets);
     const now = this.clock.now();
     await this.requests.update(id, { bookingId: booking.id, handledById: staffId, now });
     await this.requests.addMessage({
       requestId: id,
       authorId: staffId,
       fromStaff: true,
-      body: `Booked ${request.tickets} tickets for ${event.name} on ${customer.email}.`,
+      body: `Booked ${tickets} tickets for ${event.name} on ${customer.email}.`,
       now,
     });
     return this.detail(id);

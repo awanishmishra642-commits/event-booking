@@ -3,6 +3,7 @@ import { parseIdOr404, parseOrThrow, validateBody } from '../../shared/middlewar
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import type { TokenService } from '../auth/auth.types.js';
 import {
+  bookRequestSchema,
   createSupportRequestSchema,
   feedbackSchema,
   listSupportRequestsQuery,
@@ -50,8 +51,8 @@ export function supportRouter(support: SupportService, tokens: TokenService): Ro
     res.json(await support.feedback(req.auth!.userId, requestId(req.params.id), req.body));
   });
 
-  router.post('/:id/book', staffOnly, async (req, res) => {
-    res.json(await support.book(req.auth!.userId, requestId(req.params.id)));
+  router.post('/:id/book', staffOnly, validateBody(bookRequestSchema), async (req, res) => {
+    res.json(await support.book(req.auth!.userId, requestId(req.params.id), req.body));
   });
 
   return router;
