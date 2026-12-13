@@ -21,17 +21,17 @@ test.describe('booking tickets', () => {
 
     const dialog = page.getByRole('dialog', { name: `Book ${event.name}` });
     await dialog.getByRole('button', { name: 'Add a ticket' }).click();
-    await expect(dialog.getByText('$50.00')).toBeVisible();
+    await expect(dialog.getByText('₹50.00')).toBeVisible();
     await dialog.getByRole('button', { name: 'Confirm booking' }).click();
 
     await expect(dialog.getByRole('heading', { name: "You're going!" })).toBeVisible();
-    await expect(dialog.getByText('2 tickets · $50.00')).toBeVisible();
+    await expect(dialog.getByText('2 tickets · ₹50.00')).toBeVisible();
     await expect(card.getByText('48 seats left')).toBeVisible();
 
     await dialog.getByRole('link', { name: 'View my bookings' }).click();
     const upcoming = page.getByRole('list', { name: 'Upcoming' });
     await expect(upcoming.getByText(event.name)).toBeVisible();
-    await expect(upcoming.getByText('2 tickets · $50.00')).toBeVisible();
+    await expect(upcoming.getByText('2 tickets · ₹50.00')).toBeVisible();
 
     await page.getByRole('button', { name: `Cancel booking for ${event.name}` }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, cancel' }).click();

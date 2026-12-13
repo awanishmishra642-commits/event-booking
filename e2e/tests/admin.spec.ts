@@ -47,7 +47,7 @@ test.describe('admin manages events', () => {
     await logIn(customerPage, customer.email, customer.password);
     await customerPage.getByRole('searchbox', { name: 'Search events' }).fill(code);
     const card = customerPage.getByRole('article', { name });
-    await expect(card.getByText('$18.50')).toBeVisible();
+    await expect(card.getByText('₹18.50')).toBeVisible();
     await expect(card.getByText('40 seats left')).toBeVisible();
   });
 
@@ -102,7 +102,7 @@ test.describe('admin manages events', () => {
     await edit.getByLabel('Price').fill('35');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Event updated')).toBeVisible();
-    await expect(row.getByText('$35.00')).toBeVisible();
+    await expect(row.getByText('₹35.00')).toBeVisible();
 
     // A customer books 4 of the 10 seats.
     const customer = await createUser('Booker');
