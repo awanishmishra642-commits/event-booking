@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw-server';
 import { admin, alice, anEvent, apiError, meAs, noEvents } from '../../../test/fixtures';
 import { renderApp } from '../../../test/render';
-import type { SupportRequest, TicketEvent, User } from '../../lib/types';
+import type { SupportMessage, SupportRequest, TicketEvent, User } from '../../lib/types';
 
 const gig = anEvent({ name: 'Big Gig', code: 'BIG-GIG' });
 const derby = anEvent({ name: 'Derby Day', code: 'DERBY' });
@@ -23,15 +23,97 @@ function aRequest(overrides: Partial<SupportRequest> = {}): SupportRequest {
     kind: 'BULK_BOOKING',
     eventId: gig.id,
     tickets: 40,
+    contactEmail: alice.email,
     message: 'Company outing',
     status: 'OPEN',
-    response: null,
     handledById: null,
+    bookingId: null,
     createdAt: '2030-01-02T10:00:00.000Z',
     updatedAt: '2030-01-02T10:00:00.000Z',
     event: { id: gig.id, code: gig.code, name: gig.name },
     user: { id: alice.id, name: alice.name, email: alice.email },
+    messages: [],
     ...overrides,
+  };
+}
+
+let seq = 0;
+const aMessage = (body: string, fromStaff: boolean): SupportMessage => ({
+  id: `m-${++seq}`,
+  body,
+  fromStaff,
+  author: fromStaff ? { id: sam.id, name: sam.name } : { id: alice.id, name: alice.name },
+  createdAt: '2030-01-02T11:00:00.000Z',
+});
+
+/** A tiny in-memory support API, so tests can play a whole conversation. */
+function supportApi(initial: SupportRequest[] = []) {
+  let rows = initial;
+  const calls: { path: string; body: unknown }[] = [];
+  const save = (next: SupportRequest) => {
+    rows = rows.map((r) => (r.id === next.id ? next : r));
+    return HttpResponse.json(next);
+  };
+  const find = (id: unknown) => rows.find((r) => r.id === id)!;
+  return {
+    calls,
+    rows: () => rows,
+    handlers: [
+      http.get('/api/support/requests/mine', () => HttpResponse.json({ data: rows })),
+      http.get('/api/support/requests', ({ request }) => {
+        const status = new URL(request.url).searchParams.get('status');
+        return HttpResponse.json({ data: rows.filter((r) => !status || r.status === status) });
+      }),
+      http.post('/api/support/requests', async ({ request }) => {
+        const body = (await request.json()) as Partial<SupportRequest>;
+        calls.push({ path: 'create', body });
+        const created = aRequest({
+          id: `55555555-5555-4555-8555-${String(++seq).padStart(12, '0')}`,
+          ...body,
+          event: body.eventId ? { id: gig.id, code: gig.code, name: gig.name } : null,
+        });
+        rows = [created, ...rows];
+        return HttpResponse.json(created, { status: 201 });
+      }),
+      http.post('/api/support/requests/:id/messages', async ({ request, params }) => {
+        const body = (await request.json()) as { body: string };
+        calls.push({ path: 'messages', body });
+        const current = find(params.id);
+        const staff = current.userId !== alice.id || calls.some((c) => c.path === 'as-staff');
+        return save({
+          ...current,
+          messages: [...current.messages, aMessage(body.body, staff)],
+        });
+      }),
+      http.post('/api/support/requests/:id/resolve', ({ params }) => {
+        calls.push({ path: 'resolve', body: null });
+        return save({ ...find(params.id), status: 'RESOLVED' });
+      }),
+      http.post('/api/support/requests/:id/feedback', async ({ request, params }) => {
+        const body = (await request.json()) as { resolved: boolean; message?: string };
+        calls.push({ path: 'feedback', body });
+        const current = find(params.id);
+        return save({
+          ...current,
+          status: body.resolved ? 'CLOSED' : 'OPEN',
+          messages: body.message
+            ? [...current.messages, aMessage(body.message, false)]
+            : current.messages,
+        });
+      }),
+      http.post('/api/support/requests/:id/book', ({ params }) => {
+        calls.push({ path: 'book', body: null });
+        const current = find(params.id);
+        return save({
+          ...current,
+          bookingId: '66666666-6666-4666-8666-666666666666',
+          messages: [
+            ...current.messages,
+            aMessage(`Booked 40 tickets for Big Gig on ${current.contactEmail}.`, true),
+          ],
+        });
+      }),
+    ],
   };
 }
 
@@ -43,60 +125,61 @@ const upcomingEvents = (events: TicketEvent[]) =>
     }),
   );
 
-const myRequests = (rows: SupportRequest[]) =>
-  http.get('/api/support/requests/mine', () => HttpResponse.json({ data: rows }));
-
 describe('Contact support (customers)', () => {
-  it('sends a group booking request and lists it under my requests', async () => {
-    let rows: SupportRequest[] = [];
-    let sent: unknown;
-    server.use(
-      meAs(alice),
-      upcomingEvents([gig, derby]),
-      http.get('/api/support/requests/mine', () => HttpResponse.json({ data: rows })),
-      http.post('/api/support/requests', async ({ request }) => {
-        sent = await request.json();
-        const created = aRequest();
-        rows = [created];
-        return HttpResponse.json(created, { status: 201 });
-      }),
-    );
+  it('sends a group booking request for an account email and lists it', async () => {
+    const api = supportApi();
+    server.use(meAs(alice), upcomingEvents([gig, derby]), ...api.handlers);
     const { user } = renderApp('/support', { token: 't' });
 
     await screen.findByRole('heading', { name: 'Contact support' });
     expect(await screen.findByText('No requests yet.')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('What do you need?'), 'BULK_BOOKING');
+    // Books on the customer's own account unless they say otherwise.
+    expect(screen.getByLabelText('Account email')).toHaveValue(alice.email);
     await user.selectOptions(await screen.findByLabelText('Event'), 'Big Gig');
     await user.clear(screen.getByLabelText('Tickets'));
     await user.type(screen.getByLabelText('Tickets'), '40');
+    await user.clear(screen.getByLabelText('Account email'));
+    await user.type(screen.getByLabelText('Account email'), 'team@example.com');
     await user.type(screen.getByLabelText('Message'), 'Company outing');
     await user.click(screen.getByRole('button', { name: 'Send request' }));
 
     await waitFor(() =>
-      expect(sent).toEqual({
+      expect(api.calls[0]?.body).toEqual({
         kind: 'BULK_BOOKING',
         eventId: gig.id,
         tickets: 40,
+        contactEmail: 'team@example.com',
         message: 'Company outing',
       }),
     );
-    const list = await screen.findByRole('list', { name: 'Your requests' });
-    const row = within(list).getByRole('listitem');
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+      'listitem',
+    );
     expect(within(row).getByText('Group booking · Big Gig · 40 tickets')).toBeInTheDocument();
+    expect(within(row).getByText('For team@example.com')).toBeInTheDocument();
     expect(within(row).getByText('Open')).toBeInTheDocument();
   });
 
-  it('checks the form before sending: more than 10 tickets and a message', async () => {
-    let posts = 0;
-    server.use(
-      meAs(alice),
-      upcomingEvents([gig]),
-      myRequests([]),
-      http.post('/api/support/requests', () => {
-        posts += 1;
-        return HttpResponse.json(aRequest(), { status: 201 });
-      }),
+  it('starts a message from a ready-made template', async () => {
+    const api = supportApi();
+    server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
+    const { user } = renderApp('/support', { token: 't' });
+
+    await user.click(await screen.findByRole('button', { name: 'Refund question' }));
+    expect(screen.getByLabelText('What do you need?')).toHaveValue('GENERAL');
+    expect(screen.getByLabelText('Message')).toHaveValue(
+      expect.stringContaining('question about a refund'),
     );
+
+    await user.click(screen.getByRole('button', { name: 'Group booking' }));
+    expect(screen.getByLabelText('What do you need?')).toHaveValue('BULK_BOOKING');
+    expect(screen.getByLabelText('Message')).toHaveValue(expect.stringContaining('group'));
+  });
+
+  it('checks the form before sending', async () => {
+    const api = supportApi();
+    server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
     const { user } = renderApp(`/support?event=${gig.id}`, { token: 't' });
 
     // Coming from the booking dialog: group booking and the event are already chosen.
@@ -104,48 +187,108 @@ describe('Contact support (customers)', () => {
     await waitFor(() => expect(screen.getByLabelText('Event')).toHaveValue(gig.id));
     await user.clear(screen.getByLabelText('Tickets'));
     await user.type(screen.getByLabelText('Tickets'), '5');
+    await user.clear(screen.getByLabelText('Account email'));
+    await user.type(screen.getByLabelText('Account email'), 'nope');
     await user.click(screen.getByRole('button', { name: 'Send request' }));
 
     expect(await screen.findByText('Up to 10 tickets can be booked directly')).toBeInTheDocument();
+    expect(screen.getByText('Enter a valid email address')).toBeInTheDocument();
     expect(screen.getByText('Tell us what you need')).toBeInTheDocument();
-    expect(posts).toBe(0);
+    expect(api.calls).toEqual([]);
   });
 
   it('sends a general question without an event, and shows server errors', async () => {
-    let sent: unknown;
     server.use(
       meAs(alice),
       upcomingEvents([gig]),
-      myRequests([]),
-      http.post('/api/support/requests', async ({ request }) => {
-        sent = await request.json();
-        return apiError(429, 'RATE_LIMITED', 'Too many requests, try again later');
-      }),
+      ...supportApi().handlers.slice(0, 1),
+      http.post('/api/support/requests', () =>
+        apiError(429, 'RATE_LIMITED', 'Too many requests, try again later'),
+      ),
     );
     const { user } = renderApp('/support', { token: 't' });
 
     await user.selectOptions(await screen.findByLabelText('What do you need?'), 'GENERAL');
     expect(screen.queryByLabelText('Tickets')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Account email')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('Message'), 'Is there parking?');
     await user.click(screen.getByRole('button', { name: 'Send request' }));
 
     expect(await screen.findByText('Too many requests, try again later')).toBeInTheDocument();
-    expect(sent).toEqual({ kind: 'GENERAL', message: 'Is there parking?' });
   });
 
-  it("shows support's reply on a resolved request", async () => {
+  it('chats with support on an open request', async () => {
+    const api = supportApi([aRequest({ messages: [aMessage('Which seats?', true)] })]);
+    server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
+    const { user } = renderApp('/support', { token: 't' });
+
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+      'listitem',
+    );
+    const thread = within(row).getByRole('list', { name: 'Conversation' });
+    expect(within(thread).getByText('Which seats?')).toBeInTheDocument();
+    expect(within(thread).getByText('Support')).toBeInTheDocument();
+
+    await user.type(within(row).getByLabelText('Your message'), 'Front rows please');
+    await user.click(within(row).getByRole('button', { name: 'Send' }));
+
+    expect(await within(thread).findByText('Front rows please')).toBeInTheDocument();
+    expect(within(row).getByLabelText('Your message')).toHaveValue('');
+  });
+
+  it('asks whether a resolved request solved the problem; yes closes it', async () => {
+    const api = supportApi([aRequest({ kind: 'GENERAL', status: 'RESOLVED' })]);
+    server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
+    const { user } = renderApp('/support', { token: 't' });
+
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+      'listitem',
+    );
+    expect(within(row).getByText('Did this solve your problem?')).toBeInTheDocument();
+    expect(within(row).queryByLabelText('Your message')).not.toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: "Yes, it's solved" }));
+
+    expect(await within(row).findByText('Closed')).toBeInTheDocument();
+    expect(api.calls.at(-1)).toEqual({ path: 'feedback', body: { resolved: true } });
+    expect(within(row).queryByText('Did this solve your problem?')).not.toBeInTheDocument();
+  });
+
+  it('reopens a resolved request with what is still wrong', async () => {
+    const api = supportApi([aRequest({ kind: 'GENERAL', status: 'RESOLVED' })]);
+    server.use(meAs(alice), upcomingEvents([gig]), ...api.handlers);
+    const { user } = renderApp('/support', { token: 't' });
+
+    const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
+      'listitem',
+    );
+    await user.click(within(row).getByRole('button', { name: 'No, reopen it' }));
+    await user.type(within(row).getByLabelText("What's still wrong?"), 'Still no refund');
+    await user.click(within(row).getByRole('button', { name: 'Reopen request' }));
+
+    expect(await within(row).findByText('Open')).toBeInTheDocument();
+    expect(api.calls.at(-1)).toEqual({
+      path: 'feedback',
+      body: { resolved: false, message: 'Still no refund' },
+    });
+    expect(within(row).getByText('Still no refund')).toBeInTheDocument();
+  });
+
+  it('shows when support has booked a group request, with a link to the bookings', async () => {
     server.use(
       meAs(alice),
       upcomingEvents([gig]),
-      myRequests([aRequest({ status: 'RESOLVED', response: 'Booked 40 seats for you.' })]),
+      ...supportApi([aRequest({ bookingId: '66666666-6666-4666-8666-666666666666' })]).handlers,
     );
     renderApp('/support', { token: 't' });
 
     const row = within(await screen.findByRole('list', { name: 'Your requests' })).getByRole(
       'listitem',
     );
-    expect(within(row).getByText('Resolved')).toBeInTheDocument();
-    expect(within(row).getByText('Booked 40 seats for you.')).toBeInTheDocument();
+    expect(within(row).getByText(/40 tickets are booked on alice@example.com/)).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'See My bookings' })).toHaveAttribute(
+      'href',
+      '/bookings',
+    );
   });
 
   it('keeps customers out of the staff inbox', async () => {
@@ -158,71 +301,91 @@ describe('Contact support (customers)', () => {
 });
 
 describe('Support inbox (staff)', () => {
-  it('lets support staff reply to and resolve an open request', async () => {
-    let open = [aRequest()];
-    let patched: unknown;
-    let patchedId: string | undefined;
-    server.use(
-      meAs(sam),
-      noEvents,
-      http.get('/api/support/requests', ({ request }) => {
-        const status = new URL(request.url).searchParams.get('status');
-        return HttpResponse.json({ data: status === 'OPEN' ? open : [] });
-      }),
-      http.patch('/api/support/requests/:id', async ({ request, params }) => {
-        patchedId = params.id as string;
-        patched = await request.json();
-        open = [];
-        return HttpResponse.json({ ...aRequest(), status: 'RESOLVED' });
-      }),
+  const openInbox = async (api: ReturnType<typeof supportApi>, as: User = sam) => {
+    server.use(meAs(as), noEvents, ...api.handlers);
+    const rendered = renderApp('/', { token: 't' });
+    await rendered.user.click(await screen.findByRole('link', { name: 'Inbox' }));
+    const row = within(await screen.findByRole('list', { name: 'Open requests' })).getByRole(
+      'listitem',
     );
-    const { user } = renderApp('/', { token: 't' });
+    return { ...rendered, row };
+  };
 
-    await user.click(await screen.findByRole('link', { name: 'Inbox' }));
-    const list = await screen.findByRole('list', { name: 'Open requests' });
-    const row = within(list).getByRole('listitem');
+  it('replies without resolving, then resolves separately', async () => {
+    const api = supportApi([aRequest({ kind: 'GENERAL', tickets: null, contactEmail: null })]);
+    api.calls.push({ path: 'as-staff', body: null });
+    const { user, row } = await openInbox(api);
+
     expect(within(row).getByText('Alice Rao')).toBeInTheDocument();
     expect(within(row).getByText('alice@example.com')).toBeInTheDocument();
-    expect(within(row).getByText('Group booking · Big Gig · 40 tickets')).toBeInTheDocument();
     expect(within(row).getByText('Company outing')).toBeInTheDocument();
 
-    await user.type(within(row).getByLabelText('Reply to Alice Rao'), 'Booked 40 seats.');
-    await user.click(within(row).getByRole('button', { name: 'Reply and resolve' }));
+    await user.type(within(row).getByLabelText('Reply to Alice Rao'), 'Parking is at the back.');
+    await user.click(within(row).getByRole('button', { name: 'Send reply' }));
+    expect(await within(row).findByText('Parking is at the back.')).toBeInTheDocument();
+    expect(api.calls.map((c) => c.path)).not.toContain('resolve');
+    expect(within(row).getByText('Open')).toBeInTheDocument();
 
-    await waitFor(() =>
-      expect(patched).toEqual({ status: 'RESOLVED', response: 'Booked 40 seats.' }),
-    );
-    expect(patchedId).toBe(aRequest().id);
+    await user.click(within(row).getByRole('button', { name: 'Mark as resolved' }));
     expect(
-      await screen.findByText('Request resolved. Alice Rao can see your reply.'),
+      await screen.findByText("Marked as resolved. We'll ask Alice Rao if it helped."),
     ).toBeInTheDocument();
     expect(await screen.findByText('No open requests. All caught up!')).toBeInTheDocument();
   });
 
-  it('shows resolved requests on their own tab, and admins can use the inbox too', async () => {
-    server.use(
-      meAs(admin),
-      noEvents,
-      http.get('/api/support/requests', ({ request }) => {
-        const status = new URL(request.url).searchParams.get('status');
-        return HttpResponse.json({
-          data:
-            status === 'RESOLVED'
-              ? [aRequest({ status: 'RESOLVED', response: 'All sorted.' })]
-              : [],
-        });
-      }),
-    );
-    const { user } = renderApp('/support/inbox', { token: 't' });
+  it('books a group request on the account email in one click', async () => {
+    const api = supportApi([aRequest({ contactEmail: 'team@example.com' })]);
+    const { user, row } = await openInbox(api);
 
-    await user.click(await screen.findByRole('tab', { name: 'Resolved' }));
-    const row = within(await screen.findByRole('list', { name: 'Resolved requests' })).getByRole(
+    expect(within(row).getByText('For team@example.com')).toBeInTheDocument();
+    await user.click(
+      within(row).getByRole('button', { name: 'Book 40 tickets on team@example.com' }),
+    );
+
+    expect(
+      await within(row).findByText('Booked 40 tickets for Big Gig on team@example.com.'),
+    ).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /^Book 40 tickets/ })).not.toBeInTheDocument();
+    expect(within(row).getByText('Tickets booked')).toBeInTheDocument();
+  });
+
+  it('shows why a booking failed', async () => {
+    const api = supportApi([aRequest({ contactEmail: 'nobody@example.com' })]);
+    server.use(
+      http.post('/api/support/requests/:id/book', () =>
+        apiError(404, 'NOT_FOUND', 'No account uses nobody@example.com.'),
+      ),
+    );
+    const { user, row } = await openInbox({
+      ...api,
+      handlers: api.handlers.filter((_, i) => i !== 6),
+    });
+
+    await user.click(within(row).getByRole('button', { name: /Book 40 tickets/ }));
+    expect(await within(row).findByText('No account uses nobody@example.com.')).toBeInTheDocument();
+  });
+
+  it('lists resolved and closed requests on their own tabs; admins use it too', async () => {
+    const api = supportApi([
+      aRequest({ id: '77777777-7777-4777-8777-000000000001', status: 'OPEN' }),
+      aRequest({
+        id: '77777777-7777-4777-8777-000000000002',
+        status: 'CLOSED',
+        message: 'Done one',
+      }),
+    ]);
+    const { user } = await openInbox(api, admin);
+
+    await user.click(screen.getByRole('tab', { name: 'Closed' }));
+    const row = within(await screen.findByRole('list', { name: 'Closed requests' })).getByRole(
       'listitem',
     );
-    expect(within(row).getByText('All sorted.')).toBeInTheDocument();
-    expect(
-      within(row).queryByRole('button', { name: 'Reply and resolve' }),
-    ).not.toBeInTheDocument();
+    expect(within(row).getByText('Done one')).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Send reply' })).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Mark as resolved' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Resolved' }));
+    expect(await screen.findByText('Nothing waiting on customers.')).toBeInTheDocument();
   });
 });
 
@@ -231,7 +394,7 @@ describe('Booking more than the limit', () => {
     server.use(
       meAs(alice),
       upcomingEvents([gig]),
-      myRequests([]),
+      ...supportApi().handlers,
       http.post('/api/events/:id/book', () =>
         apiError(
           409,

@@ -58,7 +58,16 @@ export interface MyBooking extends Booking {
 }
 
 export type SupportRequestKind = 'BULK_BOOKING' | 'GENERAL';
-export type SupportRequestStatus = 'OPEN' | 'RESOLVED';
+/** OPEN → RESOLVED (support) → CLOSED (customer confirms), or back to OPEN (reopened). */
+export type SupportRequestStatus = 'OPEN' | 'RESOLVED' | 'CLOSED';
+
+export interface SupportMessage {
+  id: string;
+  body: string;
+  fromStaff: boolean;
+  author: Pick<User, 'id' | 'name'>;
+  createdAt: string;
+}
 
 export interface SupportRequest {
   id: string;
@@ -66,13 +75,17 @@ export interface SupportRequest {
   kind: SupportRequestKind;
   eventId: string | null;
   tickets: number | null;
+  /** Group bookings: the account (by email) the tickets are booked on. */
+  contactEmail: string | null;
+  /** The customer's opening message. */
   message: string;
   status: SupportRequestStatus;
-  /** Support's reply, shown to the customer. */
-  response: string | null;
   handledById: string | null;
+  /** Set once support has booked a group request. */
+  bookingId: string | null;
   createdAt: string;
   updatedAt: string;
   event: Pick<TicketEvent, 'id' | 'code' | 'name'> | null;
   user: Pick<User, 'id' | 'name' | 'email'>;
+  messages: SupportMessage[];
 }
