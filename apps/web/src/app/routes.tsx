@@ -15,6 +15,9 @@ import { NotFoundPage } from './NotFoundPage';
 const AdminEventsPage = lazy(() =>
   import('../features/admin/AdminEventsPage').then((m) => ({ default: m.AdminEventsPage })),
 );
+const AdminStaffPage = lazy(() =>
+  import('../features/admin/AdminStaffPage').then((m) => ({ default: m.AdminStaffPage })),
+);
 
 /** The whole route tree. Used by the browser router and, in tests, by a memory router. */
 export const routes: RouteObject[] = [
@@ -47,6 +50,14 @@ export const routes: RouteObject[] = [
                 element: (
                   <Suspense fallback={<Spinner className="size-6 text-accent" label="Loading…" />}>
                     <AdminEventsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'admin/staff',
+                element: (
+                  <Suspense fallback={<Spinner className="size-6 text-accent" label="Loading…" />}>
+                    <AdminStaffPage />
                   </Suspense>
                 ),
               },

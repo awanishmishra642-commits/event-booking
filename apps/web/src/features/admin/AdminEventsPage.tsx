@@ -14,6 +14,7 @@ import {
 } from '../../lib/format';
 import type { TicketEvent } from '../../lib/types';
 import { AddSeatsDialog } from './AddSeatsDialog';
+import { AdminTabs } from './AdminTabs';
 import { DeleteEventDialog } from './DeleteEventDialog';
 import { EventFormDialog } from './EventFormDialog';
 import { useAdminEvents } from './useAdminEvents';
@@ -30,6 +31,7 @@ export function AdminEventsPage() {
 
   return (
     <div className="space-y-8">
+      <AdminTabs />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-semibold text-accent">Admin</p>
