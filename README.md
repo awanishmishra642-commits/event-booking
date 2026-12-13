@@ -6,7 +6,7 @@ A full-stack ticket booking system built test-first for the Incubyte TDD kata. U
 
 **Stack:** Node.js + TypeScript, Express 5, PostgreSQL + Prisma, JWT auth · React 19 + Vite + Tailwind CSS · Vitest, Testing Library, MSW, Supertest, Playwright, axe-core.
 
-**Quality at a glance:** 512 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
+**Quality at a glance:** 521 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
 
 ![Events dashboard](docs/screenshots/events.png)
 
