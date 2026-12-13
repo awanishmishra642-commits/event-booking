@@ -1,23 +1,23 @@
 # Test report
 
-Generated 2026-12-12 17:44 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+Generated 2026-12-13 03:18 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
 
-**✅ 399 of 399 tests passed.** Nothing is skipped.
+**✅ 474 of 474 tests passed.** Nothing is skipped.
 
 ## Summary
 
 | Suite | What it runs against | Files | Tests | Passed | Failed | Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 22 | 329 | 329 | 0 | 17 s |
-| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 6 | 53 | 53 | 0 | 22 s |
-| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 5 | 17 | 17 | 0 | 92 s |
+| ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 391 | 391 | 0 | 13 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 8 | 66 | 66 | 0 | 13 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 5 | 17 | 17 | 0 | 54 s |
 
 ## Coverage
 
 | App | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
-| API | 96.4% | 96.0% | 93.6% | 98.2% |
-| Web | 94.3% | 92.2% | 85.4% | 91.5% |
+| API | 96.5% | 95.9% | 90.2% | 98.7% |
+| Web | 94.5% | 92.7% | 85.6% | 92.2% |
 
 HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
 
@@ -81,8 +81,9 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 ### BR-5: Only the owner cancels, only before the event starts, never twice
 
-29 tests, 29 passing.
+31 tests, 31 passing.
 
+- ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) ticket limit per person per event does not count cancelled bookings or other people
 - ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) marks the booking cancelled and returns its seats
 - ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) cannot cancel twice, and seats come back only once
 - ✅ *API*: PostgreSQL PrismaBookingRepository (BookingRepository contract) cancel (BR-5) returns seats once even when two cancels race
@@ -94,8 +95,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 403 for someone else's booking
 - ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 when cancelling twice
 - ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 409 after the event has started
-- ✅ *API*: Booking routes POST /api/bookings/:id/cancel (BR-5) responds 404 for booking 00000000-0000-0000-0000-000000000000
-- …and 17 more
+- …and 19 more
 
 ## End-to-end scenarios
 
@@ -136,6 +136,11 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) book keeps the booked price when the event price changes later (BR-4)
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) sells exactly the available seats when 30 requests race for 10 seats
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) concurrency (no overbooking) never sells more than the stock with mixed ticket counts
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) ticket limit per person per event counts everything the person already holds for the event
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) ticket limit per person per event does not count cancelled bookings or other people
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) ticket limit per person per event holds under concurrency: one person racing 5 bookings of 3 gets at most 10
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) ticket limit per person per event applies no limit when none is given (staff booking for a customer)
+- ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) ticket limit per person per event records who made a booking on a customer’s behalf
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency replays the original booking for a repeated key and takes seats once
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency creates one booking when the same key is sent concurrently
 - ✅ PostgreSQL PrismaBookingRepository (BookingRepository contract) idempotency scopes keys per user
@@ -171,12 +176,19 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search pages with skip/take while total counts every match
 - ✅ PostgreSQL PrismaEventRepository (EventRepository contract) search treats q as plain text, not a pattern
 
+**`apps/api/test/integration/prisma-support.repository.test.ts`**
+
+- ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
+- ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) lists by status for staff, oldest first, with who asked
+- ✅ PostgreSQL PrismaSupportRequestRepository (SupportRequestRepository contract) updates status and the staff reply, and reports unknown ids
+
 **`apps/api/test/integration/prisma-user.repository.test.ts`**
 
 - ✅ PrismaUserRepository (PostgreSQL) creates a user and finds it by email and by id
 - ✅ PrismaUserRepository (PostgreSQL) returns null for unknown users
 - ✅ PrismaUserRepository (PostgreSQL) maps the unique-email violation to EMAIL_TAKEN (race-safe duplicate check)
 - ✅ PrismaUserRepository (PostgreSQL) stores ADMIN users created by the seed
+- ✅ PrismaUserRepository (PostgreSQL) lists users with given roles, by name (the staff list)
 
 **`apps/api/test/app.test.ts`**
 
@@ -220,72 +232,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ serving the web app (single-service deploy) still answers the health check
 - ✅ serving the web app (single-service deploy) does not serve the SPA for non-GET requests
 - ✅ without a web build configured responds 404 at / (API-only, as in development)
-
-**`apps/api/test/auth/auth.middleware.test.ts`**
-
-- ✅ requireAuth responds 401 when there is no Authorization header
-- ✅ requireAuth responds 401 for a malformed header (Basic dXNlcjpwYXNz)
-- ✅ requireAuth responds 401 for a malformed header (Bearer)
-- ✅ requireAuth responds 401 for a malformed header (Bearer )
-- ✅ requireAuth responds 401 for a malformed header (token:u1:USER)
-- ✅ requireAuth responds 401 when the token is invalid
-- ✅ requireAuth exposes the verified user on req.auth for a valid token
-- ✅ requireAuth accepts the scheme in any case (RFC 7235)
-- ✅ requireRole responds 403 FORBIDDEN for a USER on an admin route
-- ✅ requireRole lets an ADMIN through
-- ✅ requireRole fails closed (401) if a route forgot requireAuth
-
-**`apps/api/test/auth/auth.routes.test.ts`**
-
-- ✅ Auth routes POST /api/auth/register responds 201 with the public user and a token
-- ✅ Auth routes POST /api/auth/register ignores a role sent by the client (no self-promotion to admin)
-- ✅ Auth routes POST /api/auth/register responds 409 EMAIL_TAKEN for a duplicate email
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for missing name, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for blank name, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for invalid email, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password under 8 chars, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password over 72 chars (bcrypt limit), naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for name of the wrong type, naming the field
-- ✅ Auth routes POST /api/auth/login responds 200 with the public user and a token
-- ✅ Auth routes POST /api/auth/login responds 401 with a generic message for a wrong password
-- ✅ Auth routes POST /api/auth/login responds 400 when credentials are missing
-- ✅ Auth routes CORS allows the configured frontend origin
-- ✅ Auth routes CORS does not allow other origins
-- ✅ GET /api/auth/me returns the current user profile for a valid token
-- ✅ GET /api/auth/me responds 401 without a token
-- ✅ GET /api/auth/me responds 401 when the token belongs to a user that no longer exists
-- ✅ auth rate limiting responds 429 RATE_LIMITED once an IP exceeds the auth limit
-- ✅ auth rate limiting does not rate limit the health check
-
-**`apps/api/test/auth/auth.service.test.ts`**
-
-- ✅ AuthService register creates a USER and returns a token plus the public profile
-- ✅ AuthService register stores a hash, never the plain password
-- ✅ AuthService register never exposes the password hash in the result
-- ✅ AuthService register normalises the email (trim + lower-case) so logins are case-insensitive
-- ✅ AuthService register trims the name
-- ✅ AuthService register rejects a duplicate email, whatever its case, with EMAIL_TAKEN
-- ✅ AuthService login returns a token and the public profile for valid credentials
-- ✅ AuthService login accepts the email in any case
-- ✅ AuthService login rejects a wrong password with a generic UNAUTHENTICATED error
-- ✅ AuthService login rejects an unknown email with the very same error (no user enumeration)
-- ✅ AuthService login still checks a password for unknown emails, so response time does not leak existence
-
-**`apps/api/test/auth/bcrypt-password-hasher.test.ts`**
-
-- ✅ BcryptPasswordHasher never returns the plain password
-- ✅ BcryptPasswordHasher salts every hash, so equal passwords give different hashes
-- ✅ BcryptPasswordHasher verifies the correct password and rejects a wrong one
-
-**`apps/api/test/auth/jwt-token-service.test.ts`**
-
-- ✅ JwtTokenService round-trips the user id and role
-- ✅ JwtTokenService accepts a token just before it expires
-- ✅ JwtTokenService rejects an expired token
-- ✅ JwtTokenService rejects a token signed with a different secret
-- ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
-- ✅ JwtTokenService rejects garbage
-- ✅ JwtTokenService rejects a validly signed token with an unknown role
 
 **`apps/api/test/bookings/booking.routes.test.ts`**
 
@@ -353,6 +299,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 
 - ✅ BookingService book returns the booking with prices in major units
 - ✅ BookingService book explains how many seats are left when asking for too many (BR-2)
+- ✅ BookingService book limits each person to 10 tickets per event and points to support for more
 - ✅ BookingService book says "sold out" when no seats are left
 - ✅ BookingService book refuses an event that has started (BR-3)
 - ✅ BookingService book responds NOT_FOUND for an unknown event
@@ -377,6 +324,11 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryBookingRepository (BookingRepository contract) book keeps the booked price when the event price changes later (BR-4)
 - ✅ InMemoryBookingRepository (BookingRepository contract) concurrency (no overbooking) sells exactly the available seats when 30 requests race for 10 seats
 - ✅ InMemoryBookingRepository (BookingRepository contract) concurrency (no overbooking) never sells more than the stock with mixed ticket counts
+- ✅ InMemoryBookingRepository (BookingRepository contract) ticket limit per person per event counts everything the person already holds for the event
+- ✅ InMemoryBookingRepository (BookingRepository contract) ticket limit per person per event does not count cancelled bookings or other people
+- ✅ InMemoryBookingRepository (BookingRepository contract) ticket limit per person per event holds under concurrency: one person racing 5 bookings of 3 gets at most 10
+- ✅ InMemoryBookingRepository (BookingRepository contract) ticket limit per person per event applies no limit when none is given (staff booking for a customer)
+- ✅ InMemoryBookingRepository (BookingRepository contract) ticket limit per person per event records who made a booking on a customer’s behalf
 - ✅ InMemoryBookingRepository (BookingRepository contract) idempotency replays the original booking for a repeated key and takes seats once
 - ✅ InMemoryBookingRepository (BookingRepository contract) idempotency creates one booking when the same key is sent concurrently
 - ✅ InMemoryBookingRepository (BookingRepository contract) idempotency scopes keys per user
@@ -390,6 +342,78 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) reports unknown bookings
 - ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events deleting an event cancels its confirmed bookings only
 - ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events addSeats increases stock for live events only
+
+**`apps/api/test/auth/auth.middleware.test.ts`**
+
+- ✅ requireAuth responds 401 when there is no Authorization header
+- ✅ requireAuth responds 401 for a malformed header (Basic dXNlcjpwYXNz)
+- ✅ requireAuth responds 401 for a malformed header (Bearer)
+- ✅ requireAuth responds 401 for a malformed header (Bearer )
+- ✅ requireAuth responds 401 for a malformed header (token:u1:USER)
+- ✅ requireAuth responds 401 when the token is invalid
+- ✅ requireAuth exposes the verified user on req.auth for a valid token
+- ✅ requireAuth accepts the scheme in any case (RFC 7235)
+- ✅ requireRole responds 403 FORBIDDEN for a USER on an admin route
+- ✅ requireRole lets an ADMIN through
+- ✅ requireRole accepts any of several roles (staff routes: ADMIN or SUPPORT)
+- ✅ requireRole keeps SUPPORT out of admin-only routes
+- ✅ requireRole fails closed (401) if a route forgot requireAuth
+
+**`apps/api/test/auth/auth.routes.test.ts`**
+
+- ✅ Auth routes POST /api/auth/register responds 201 with the public user and a token
+- ✅ Auth routes POST /api/auth/register ignores a role sent by the client (no self-promotion to admin)
+- ✅ Auth routes POST /api/auth/register responds 409 EMAIL_TAKEN for a duplicate email
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for missing name, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for blank name, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for invalid email, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password under 8 chars, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password over 72 chars (bcrypt limit), naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for name of the wrong type, naming the field
+- ✅ Auth routes POST /api/auth/login responds 200 with the public user and a token
+- ✅ Auth routes POST /api/auth/login accepts rememberMe and issues a long-lived token
+- ✅ Auth routes POST /api/auth/login rejects a rememberMe that is not true or false
+- ✅ Auth routes POST /api/auth/login responds 401 with a generic message for a wrong password
+- ✅ Auth routes POST /api/auth/login responds 400 when credentials are missing
+- ✅ Auth routes CORS allows the configured frontend origin
+- ✅ Auth routes CORS does not allow other origins
+- ✅ GET /api/auth/me returns the current user profile for a valid token
+- ✅ GET /api/auth/me responds 401 without a token
+- ✅ GET /api/auth/me responds 401 when the token belongs to a user that no longer exists
+- ✅ auth rate limiting responds 429 RATE_LIMITED once an IP exceeds the auth limit
+- ✅ auth rate limiting does not rate limit the health check
+
+**`apps/api/test/auth/auth.service.test.ts`**
+
+- ✅ AuthService register creates a USER and returns a token plus the public profile
+- ✅ AuthService register stores a hash, never the plain password
+- ✅ AuthService register never exposes the password hash in the result
+- ✅ AuthService register normalises the email (trim + lower-case) so logins are case-insensitive
+- ✅ AuthService register trims the name
+- ✅ AuthService register rejects a duplicate email, whatever its case, with EMAIL_TAKEN
+- ✅ AuthService login returns a token and the public profile for valid credentials
+- ✅ AuthService login issues a long-lived token when the user asks to be remembered
+- ✅ AuthService login accepts the email in any case
+- ✅ AuthService login rejects a wrong password with a generic UNAUTHENTICATED error
+- ✅ AuthService login rejects an unknown email with the very same error (no user enumeration)
+- ✅ AuthService login still checks a password for unknown emails, so response time does not leak existence
+
+**`apps/api/test/auth/bcrypt-password-hasher.test.ts`**
+
+- ✅ BcryptPasswordHasher never returns the plain password
+- ✅ BcryptPasswordHasher salts every hash, so equal passwords give different hashes
+- ✅ BcryptPasswordHasher verifies the correct password and rejects a wrong one
+
+**`apps/api/test/auth/jwt-token-service.test.ts`**
+
+- ✅ JwtTokenService round-trips the user id and role
+- ✅ JwtTokenService accepts a token just before it expires
+- ✅ JwtTokenService issues long-lived tokens when the user chooses "remember me"
+- ✅ JwtTokenService rejects an expired token
+- ✅ JwtTokenService rejects a token signed with a different secret
+- ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
+- ✅ JwtTokenService rejects garbage
+- ✅ JwtTokenService rejects a validly signed token with an unknown role
 
 **`apps/api/test/events/event.routes.test.ts`**
 
@@ -423,6 +447,8 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 **`apps/api/test/events/event.schemas.test.ts`**
 
 - ✅ createEventSchema normalises a valid event: code upper-cased, text trimmed, category upper-cased, date parsed
+- ✅ createEventSchema stores the venue's time zone (IANA name), defaulting to India
+- ✅ createEventSchema rejects unknown time zone
 - ✅ createEventSchema rejects code too short
 - ✅ createEventSchema rejects code with spaces
 - ✅ createEventSchema rejects code too long
@@ -495,6 +521,41 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryEventRepository (EventRepository contract) search pages with skip/take while total counts every match
 - ✅ InMemoryEventRepository (EventRepository contract) search treats q as plain text, not a pattern
 
+**`apps/api/test/locale/geo.service.test.ts`**
+
+- ✅ GeoService locates a public IP through the lookup service
+- ✅ GeoService accepts IPv4 addresses written in IPv6 form, as Node reports them
+- ✅ GeoService never sends a private or local address (127.0.0.1) to the service
+- ✅ GeoService never sends a private or local address (::1) to the service
+- ✅ GeoService never sends a private or local address (10.1.2.3) to the service
+- ✅ GeoService never sends a private or local address (192.168.0.5) to the service
+- ✅ GeoService never sends a private or local address (172.20.0.1) to the service
+- ✅ GeoService never sends a private or local address (::ffff:127.0.0.1) to the service
+- ✅ GeoService never sends a private or local address () to the service
+- ✅ GeoService caches each IP for a day, so one visitor costs one lookup
+- ✅ GeoService answers "unknown" instead of failing when the service is down
+
+**`apps/api/test/locale/http-adapters.test.ts`**
+
+- ✅ IpapiGeoLookup (ipapi.co) maps country, time zone and currency
+- ✅ IpapiGeoLookup (ipapi.co) returns null for addresses the service cannot place
+- ✅ IpapiGeoLookup (ipapi.co) throws on an HTTP error (e.g. rate limited), so callers can fall back
+- ✅ OpenErApiRates (open.er-api.com) maps the latest rates for a base currency
+- ✅ OpenErApiRates (open.er-api.com) throws when the service reports an error
+
+**`apps/api/test/locale/locale.routes.test.ts`**
+
+- ✅ GET /api/locale returns the visitor's country, time zone and currency, without needing a login
+- ✅ GET /api/locale answers with nulls when the location is unknown (e.g. local development)
+- ✅ GET /api/rates returns exchange rates from INR, cacheable for an hour
+
+**`apps/api/test/locale/rates.service.test.ts`**
+
+- ✅ RatesService returns rates from INR, the currency prices are stored in
+- ✅ RatesService fetches at most every 6 hours
+- ✅ RatesService keeps serving the last good rates when a refresh fails
+- ✅ RatesService falls back to INR only when no rates have ever loaded
+
 **`apps/api/test/shared/money.test.ts`**
 
 - ✅ money toMinor(0) is 0
@@ -520,7 +581,37 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ ensureAdmin refuses to silently promote an existing USER with that email
 - ✅ ensureAdmin rejects a weak admin password
 
+**`apps/api/test/users/staff.routes.test.ts`**
+
+- ✅ /api/admin/staff (admins manage support staff) lets an admin create a support account that can then log in
+- ✅ /api/admin/staff (admins manage support staff) is admin-only
+- ✅ /api/admin/staff (admins manage support staff) validates like registration and rejects a taken email
+- ✅ /api/admin/staff (admins manage support staff) lists admins and support staff, not customers
+
+**`apps/api/test/support/in-memory-support.repository.test.ts`**
+
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) lists by status for staff, oldest first, with who asked
+- ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) updates status and the staff reply, and reports unknown ids
+
+**`apps/api/test/support/support.routes.test.ts`**
+
+- ✅ /api/support/requests lets a customer ask for a bulk booking
+- ✅ /api/support/requests rejects a bulk request with no event
+- ✅ /api/support/requests rejects a bulk request with 10 or fewer tickets
+- ✅ /api/support/requests rejects a bulk request with an empty message
+- ✅ /api/support/requests accepts a general question without an event, and 404s an unknown event
+- ✅ /api/support/requests shows customers only their own requests
+- ✅ /api/support/requests gives staff an inbox with who asked, and keeps customers out of it
+- ✅ /api/support/requests lets staff reply and resolve a request; the customer sees the reply
+- ✅ /api/support/requests needs a login
+
 ### Web
+
+**`apps/web/src/hooks/theme.test.ts`**
+
+- ✅ applySavedTheme puts the saved dark theme on <html> before anything renders
+- ✅ applySavedTheme leaves the light theme without the dark class
 
 **`apps/web/src/lib/api.test.ts`**
 
@@ -534,22 +625,8 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ api client reports network failures as NETWORK_ERROR
 - ✅ api client logs out when an authenticated request is rejected with 401
 - ✅ tokenStore persists the token across reloads via localStorage
-
-**`apps/web/src/features/auth/auth.test.tsx`**
-
-- ✅ authentication route protection sends logged-out visitors to the login page
-- ✅ authentication route protection restores a saved session on reload and shows who is logged in
-- ✅ authentication route protection drops a saved session the server no longer accepts
-- ✅ authentication route protection keeps regular users out of admin pages
-- ✅ authentication route protection lets admins in and shows them the Admin link
-- ✅ authentication route protection sends logged-in users away from the login page
-- ✅ authentication login logs in and returns to the page the user originally asked for
-- ✅ authentication login shows the server message for wrong credentials
-- ✅ authentication login validates in the browser before calling the API
-- ✅ authentication register creates the account, logs in and lands on the events page
-- ✅ authentication register shows a taken email next to the email field
-- ✅ authentication register enforces the password length rules from the API
-- ✅ authentication logs out from the account menu
+- ✅ tokenStore keeps a session-only token in sessionStorage, so it ends when the browser closes
+- ✅ tokenStore a remembered login replaces a session one, and vice versa
 
 **`apps/web/src/features/bookings/booking-dialog.test.tsx`**
 
@@ -568,9 +645,18 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ My bookings shows why a cancellation failed and refreshes the list
 - ✅ My bookings invites the user to browse events when they have no bookings
 
+**`apps/web/src/features/events/currency.test.tsx`**
+
+- ✅ local currency and time, from the visitor location shows the rupee price with an approximate local price for visitors abroad
+- ✅ local currency and time, from the visitor location shows rupees only to visitors in India
+- ✅ local currency and time, from the visitor location lets the visitor pick another currency, and remembers the choice
+- ✅ local currency and time, from the visitor location uses the time zone from the visitor location for "your time"
+- ✅ local currency and time, from the visitor location falls back to rupees when the visitor cannot be located
+
 **`apps/web/src/features/events/events.test.tsx`**
 
 - ✅ events dashboard shows upcoming events as cards with date, venue, price and seats left
+- ✅ events dashboard shows the venue's local time, plus the viewer's own time when it differs
 - ✅ events dashboard flags low availability and disables booking when sold out
 - ✅ events dashboard searches as you type and keeps the search in the URL
 - ✅ events dashboard filters by category with toggle chips
@@ -582,6 +668,24 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ events dashboard pages through results
 - ✅ events dashboard starts again from page 1 when a filter changes
 
+**`apps/web/src/features/auth/auth.test.tsx`**
+
+- ✅ authentication route protection sends logged-out visitors to the login page
+- ✅ authentication route protection restores a saved session on reload and shows who is logged in
+- ✅ authentication route protection drops a saved session the server no longer accepts
+- ✅ authentication route protection keeps regular users out of admin pages
+- ✅ authentication route protection lets admins in and shows them the Admin link
+- ✅ authentication route protection sends logged-in users away from the login page
+- ✅ authentication login logs in and returns to the page the user originally asked for
+- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
+- ✅ authentication login keeps a normal login for this browser session only
+- ✅ authentication login shows the server message for wrong credentials
+- ✅ authentication login validates in the browser before calling the API
+- ✅ authentication register creates the account, logs in and lands on the events page
+- ✅ authentication register shows a taken email next to the email field
+- ✅ authentication register enforces the password length rules from the API
+- ✅ authentication logs out from the account menu
+
 **`apps/web/src/features/admin/admin.test.tsx`**
 
 - ✅ admin: manage events lists events in a table
@@ -589,6 +693,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ admin: manage events validates the form with the API rules before sending
 - ✅ admin: manage events shows a taken code and server-side field errors next to their fields
 - ✅ admin: manage events edits an event, sending only what changed
+- ✅ admin: manage events shows and edits the start time in the venue's own time zone
 - ✅ admin: manage events adds seats to an event
 - ✅ admin: manage events rejects adding zero or fractional seats
 - ✅ admin: manage events deletes an event after confirmation
