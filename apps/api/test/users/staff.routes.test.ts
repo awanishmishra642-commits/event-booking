@@ -65,4 +65,52 @@ describe('/api/admin/staff (admins manage support staff)', () => {
     ]);
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
   });
+
+  describe('removing a support agent', () => {
+    const createAgent = async () =>
+      (await request(ctx.app).post('/api/admin/staff').set(AS_ADMIN).send(agent)).body.id as string;
+    const agentLogin = () =>
+      request(ctx.app)
+        .post('/api/auth/login')
+        .send({ email: 'sam@example.com', password: agent.password });
+
+    it('makes the agent a customer again and ends their sessions at once', async () => {
+      const id = await createAgent();
+      const asAgent = { Authorization: `Bearer ${(await agentLogin()).body.token}` };
+      expect((await request(ctx.app).get('/api/support/requests').set(asAgent)).status).toBe(200);
+
+      const res = await request(ctx.app).delete(`/api/admin/staff/${id}`).set(AS_ADMIN);
+
+      expect(res.status).toBe(204);
+      expect((await request(ctx.app).get('/api/support/requests').set(asAgent)).status).toBe(401);
+      const staff = await request(ctx.app).get('/api/admin/staff').set(AS_ADMIN);
+      expect(staff.body.data.map((u: { id: string }) => u.id)).not.toContain(id);
+      expect((await agentLogin()).body.user.role).toBe('USER');
+    });
+
+    it('only removes support agents, and only admins can', async () => {
+      const id = await createAgent();
+      const anAdmin = await ctx.users.create({
+        name: 'Other Admin',
+        email: 'other-admin@example.com',
+        passwordHash: 'x',
+        role: 'ADMIN',
+      });
+      const customer = await ctx.users.create({
+        name: 'Cust',
+        email: 'cust@example.com',
+        passwordHash: 'x',
+        role: 'USER',
+      });
+      const remove = (target: string, as = AS_ADMIN) =>
+        request(ctx.app).delete(`/api/admin/staff/${target}`).set(as);
+
+      expect((await remove(anAdmin.id)).status).toBe(404);
+      expect((await remove(customer.id)).status).toBe(404);
+      expect((await remove('00000000-0000-4000-8000-000000000000')).status).toBe(404);
+      expect((await remove('not-an-id')).status).toBe(404);
+      expect((await remove(id, AS_SUPPORT)).status).toBe(403);
+      expect((await remove(id, AS_USER)).status).toBe(403);
+    });
+  });
 });

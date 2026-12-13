@@ -196,4 +196,91 @@ describe('auth rate limiting', () => {
       expect((await request(app).get('/health')).status).toBe(200);
     }
   });
+
+  describe('sessions in an HttpOnly cookie', () => {
+    const SITE = 'http://localhost:5173';
+    const sessionCookie = (res: request.Response) =>
+      ([] as string[])
+        .concat(res.headers['set-cookie'] ?? [])
+        .find((c) => c.startsWith('stubly_session='));
+    /** "stubly_session=<value>", as the browser would send it back. */
+    const pair = (res: request.Response) => sessionCookie(res)!.split(';')[0]!;
+    const loginAs = (rememberMe = false) =>
+      request(ctx.app)
+        .post('/api/auth/login')
+        .send({ email: alice.email, password: alice.password, rememberMe });
+
+    beforeEach(async () => {
+      await request(ctx.app).post('/api/auth/register').send(alice);
+    });
+
+    it('sets a cookie scripts cannot read: for this browser session, or 30 days', async () => {
+      const cookie = sessionCookie(await loginAs())!;
+      expect(cookie).toMatch(/HttpOnly/);
+      expect(cookie).toMatch(/SameSite=Lax/);
+      expect(cookie).toMatch(/Path=\//);
+      expect(cookie).not.toMatch(/Max-Age/);
+
+      expect(sessionCookie(await loginAs(true))).toMatch(/Max-Age=2592000/);
+    });
+
+    it('starts a cookie session on sign-up too', async () => {
+      const res = await request(ctx.app)
+        .post('/api/auth/register')
+        .send({ ...alice, email: 'new@example.com' });
+
+      expect(sessionCookie(res)).toMatch(/HttpOnly/);
+    });
+
+    it('authenticates with the cookie alone', async () => {
+      const cookie = pair(await loginAs());
+
+      const me = await request(ctx.app).get('/api/auth/me').set('Cookie', cookie);
+
+      expect(me.status).toBe(200);
+      expect(me.body.user.email).toBe(alice.email);
+    });
+
+    it('logout ends the session: the cookie is cleared and stops working', async () => {
+      const cookie = pair(await loginAs());
+
+      const out = await request(ctx.app)
+        .post('/api/auth/logout')
+        .set('Cookie', cookie)
+        .set('Origin', SITE);
+
+      expect(out.status).toBe(204);
+      expect(sessionCookie(out)).toMatch(/^stubly_session=;.*Expires=Thu, 01 Jan 1970/);
+      expect((await request(ctx.app).get('/api/auth/me').set('Cookie', cookie)).status).toBe(401);
+    });
+
+    it('logout with a bearer token revokes that token', async () => {
+      const { token } = (await loginAs()).body;
+      const asAlice = { Authorization: `Bearer ${token}` };
+
+      expect((await request(ctx.app).post('/api/auth/logout').set(asAlice)).status).toBe(204);
+      expect((await request(ctx.app).get('/api/auth/me').set(asAlice)).status).toBe(401);
+    });
+
+    it('blocks cross-site writes that ride on the cookie', async () => {
+      const cookie = pair(await loginAs());
+      const ask = () => request(ctx.app).post('/api/support/requests').set('Cookie', cookie);
+      const question = { kind: 'GENERAL', message: 'Is there parking?' };
+
+      const evil = await ask().set('Origin', 'https://evil.example').send(question);
+      expect(evil.status).toBe(403);
+      expect(evil.body.error.code).toBe('FORBIDDEN');
+      expect((await ask().send(question)).status).toBe(403); // no Origin or Referer
+      expect((await ask().set('Origin', SITE).send(question)).status).toBe(201);
+      expect((await ask().set('Referer', `${SITE}/support`).send(question)).status).toBe(201);
+
+      // A bearer token is never sent by the browser on its own, so it is not at risk.
+      const { token } = (await loginAs()).body;
+      const bearer = await request(ctx.app)
+        .post('/api/support/requests')
+        .set({ Authorization: `Bearer ${token}`, Origin: 'https://evil.example' })
+        .send(question);
+      expect(bearer.status).toBe(201);
+    });
+  });
 });
