@@ -92,6 +92,7 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       actionRateLimit: config.actionRateLimit,
       supportRequestRateLimit: config.supportRequestRateLimit,
       requireVerifiedEmail: config.requireVerifiedEmail,
+      healthCheck: () => db.$queryRaw`SELECT 1`,
       trustProxy: config.nodeEnv === 'production',
       webDistDir: config.webDistDir,
       sessionCookie: {

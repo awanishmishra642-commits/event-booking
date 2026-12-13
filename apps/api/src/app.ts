@@ -21,7 +21,7 @@ import { bookingsRouter } from './modules/bookings/booking.routes.js';
 import type { BookingService } from './modules/bookings/booking.service.js';
 import { eventsRouter } from './modules/events/event.routes.js';
 import type { EventService } from './modules/events/event.service.js';
-import { healthRouter } from './modules/health/health.routes.js';
+import { healthRouter, type HealthCheck } from './modules/health/health.routes.js';
 import type { GeoService } from './modules/locale/geo.service.js';
 import { localeRouter } from './modules/locale/locale.routes.js';
 import type { RatesService } from './modules/locale/rates.service.js';
@@ -59,6 +59,8 @@ export interface AppDependencies {
   trustProxy?: boolean;
   /** Built web app folder. When set, this one service also serves the SPA (same origin). */
   webDistDir?: string;
+  /** Checks the database for GET /health; resolves when it answers. */
+  healthCheck?: HealthCheck;
   /** Customers must confirm their email before booking or contacting support. */
   requireVerifiedEmail?: boolean;
   /** Session cookie settings; defaults suit local development (not Secure, 30-day remember). */
@@ -105,6 +107,7 @@ export function createApp({
   actionRateLimit = { windowMs: 10 * 60_000, limit: 30 },
   supportRequestRateLimit = { windowMs: 60 * 60_000, limit: 5 },
   requireVerifiedEmail = false,
+  healthCheck = async () => undefined,
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -142,7 +145,7 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', sameOriginWrites(corsOrigins));
 
-  app.use(healthRouter);
+  app.use(healthRouter(healthCheck));
   // Abuse limits on customer actions. requireAuth runs first so the limit is per account;
   // the routers below reuse the verified session.
   const signedIn = requireAuth(tokenService);

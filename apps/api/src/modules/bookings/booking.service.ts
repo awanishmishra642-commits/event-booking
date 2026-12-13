@@ -163,9 +163,9 @@ export class BookingService {
 
   async cancel(userId: string, bookingId: string): Promise<BookingView> {
     const booking = await this.bookings.findById(bookingId);
-    if (!booking) throw new AppError('NOT_FOUND', 'Booking not found');
-    if (booking.userId !== userId) {
-      throw new AppError('FORBIDDEN', 'You can only cancel your own bookings');
+    // Someone else's booking looks the same as a missing one: ids reveal nothing.
+    if (!booking || booking.userId !== userId) {
+      throw new AppError('NOT_FOUND', 'Booking not found');
     }
 
     const outcome = await this.bookings.cancel(bookingId, this.clock.now());

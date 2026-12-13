@@ -196,7 +196,7 @@ describe('Booking routes', () => {
       const res = await cancel(booking.id, AS_OTHER_USER);
 
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('Booking not found');
+      expect(res.body.error.message).toBe('Booking not found');
       expect(await seatsLeft()).toBe(3);
     });
 
