@@ -32,7 +32,7 @@ describe('rate limits on customer actions', () => {
     });
     const alice = await register('alice');
     const bob = await register('bob');
-    const book = (as: object) =>
+    const book = (as: { Authorization: string }) =>
       request(ctx.app).post(`/api/events/${eventId}/book`).set(as).send({ tickets: 1 });
 
     expect((await book(alice)).status).toBe(201);
@@ -58,7 +58,7 @@ describe('rate limits on customer actions', () => {
         .set(AS_SUPPORT)
         .send({ body: 'Hello' });
 
-    for (let i = 0; i < 3; i++) expect((await reply()).status).toBe(200);
+    for (let i = 0; i < 3; i++) expect((await reply()).status).toBe(201);
   });
 
   it('limits how many support requests a customer opens', async () => {

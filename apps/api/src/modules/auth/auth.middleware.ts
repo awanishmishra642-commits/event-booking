@@ -24,6 +24,7 @@ export const sessionToken = (req: Request) => bearerToken(req) ?? cookieToken(re
 /** Verifies the session and puts `{ userId, role }` on `req.auth`. */
 export function requireAuth(tokens: TokenService): RequestHandler {
   return async (req, _res, next) => {
+    if (req.auth) return next(); // already verified earlier in this request
     const token = sessionToken(req);
     if (!token) throw new AppError('UNAUTHENTICATED', 'Please log in');
     req.auth = await tokens.verify(token);

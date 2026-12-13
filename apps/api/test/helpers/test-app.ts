@@ -65,6 +65,8 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
     tokenService: tokens,
     corsOrigins: ['http://localhost:5173'],
     authRateLimit: { windowMs: 60_000, limit: 1_000 },
+    actionRateLimit: { windowMs: 60_000, limit: 1_000 },
+    supportRequestRateLimit: { windowMs: 60_000, limit: 1_000 },
     ...overrides,
   });
   return { app, clock, users, events, bookings, tokens, authService, eventService };

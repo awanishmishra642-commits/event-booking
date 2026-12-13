@@ -19,6 +19,11 @@ const envSchema = z.object({
   /** Login/register attempts allowed per IP per window (brute-force protection). */
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
   AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(15),
+  /** Bookings, cancellations, support messages and feedback per customer per window. */
+  ACTION_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(30),
+  ACTION_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(10),
+  /** Support requests a customer may open per hour. */
+  SUPPORT_REQUEST_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(5),
   /** Folder of the built web app (apps/web/dist). When set, the API serves the SPA too. */
   WEB_DIST_DIR: z.string().trim().min(1).optional(),
 });
@@ -34,6 +39,8 @@ export interface Config {
   corsOrigins: string[];
   bcryptRounds: number;
   authRateLimit: { windowMs: number; limit: number };
+  actionRateLimit: { windowMs: number; limit: number };
+  supportRequestRateLimit: { windowMs: number; limit: number };
   webDistDir?: string;
 }
 
@@ -66,6 +73,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       windowMs: e.AUTH_RATE_LIMIT_WINDOW_MINUTES * 60_000,
       limit: e.AUTH_RATE_LIMIT_MAX,
     },
+    actionRateLimit: {
+      windowMs: e.ACTION_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+      limit: e.ACTION_RATE_LIMIT_MAX,
+    },
+    supportRequestRateLimit: { windowMs: 60 * 60_000, limit: e.SUPPORT_REQUEST_RATE_LIMIT_MAX },
     ...(e.WEB_DIST_DIR && { webDistDir: e.WEB_DIST_DIR }),
   };
 }

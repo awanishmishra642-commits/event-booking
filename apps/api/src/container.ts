@@ -59,6 +59,8 @@ export function buildContainer(config: Config): { deps: AppDependencies; db: Dat
       tokenService,
       corsOrigins: config.corsOrigins,
       authRateLimit: config.authRateLimit,
+      actionRateLimit: config.actionRateLimit,
+      supportRequestRateLimit: config.supportRequestRateLimit,
       trustProxy: config.nodeEnv === 'production',
       webDistDir: config.webDistDir,
       sessionCookie: {

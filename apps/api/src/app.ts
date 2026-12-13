@@ -1,10 +1,16 @@
 import path from 'node:path';
 import cors from 'cors';
-import express, { type Express, type Router } from 'express';
+import express, {
+  type Express,
+  type NextFunction,
+  type Request,
+  type Response,
+  type Router,
+} from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { sameOriginWrites } from './modules/auth/auth.middleware.js';
+import { requireAuth, sameOriginWrites } from './modules/auth/auth.middleware.js';
 import { authRouter, type SessionCookieOptions } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
 import type { TokenService } from './modules/auth/auth.types.js';
@@ -24,6 +30,11 @@ import { logger } from './shared/logger.js';
 import { errorHandler, notFound } from './shared/middleware/error-handler.js';
 import { requestId } from './shared/middleware/request-id.js';
 
+export interface RateLimit {
+  windowMs: number;
+  limit: number;
+}
+
 /** Everything the HTTP layer needs. Built for real in container.ts, with fakes in tests. */
 export interface AppDependencies {
   authService: AuthService;
@@ -35,7 +46,11 @@ export interface AppDependencies {
   tokenService: TokenService;
   corsOrigins: string[];
   /** Per-IP limit for login/register, to slow down password guessing. */
-  authRateLimit: { windowMs: number; limit: number };
+  authRateLimit: RateLimit;
+  /** Per-customer limit on bookings, cancellations, support messages and feedback. */
+  actionRateLimit?: RateLimit;
+  /** Per-customer limit on opening support requests. */
+  supportRequestRateLimit?: RateLimit;
   /** Set in production behind a proxy (Render, Railway) so req.ip is the real client IP. */
   trustProxy?: boolean;
   /** Built web app folder. When set, this one service also serves the SPA (same origin). */
@@ -80,6 +95,8 @@ export function createApp({
   trustProxy = false,
   webDistDir,
   sessionCookie = { secure: false, rememberMaxAgeMs: 30 * 86_400_000 },
+  actionRateLimit = { windowMs: 10 * 60_000, limit: 30 },
+  supportRequestRateLimit = { windowMs: 60 * 60_000, limit: 5 },
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -94,6 +111,22 @@ export function createApp({
     },
   });
 
+  const rateLimited: (req: Request, res: Response, next: NextFunction) => void = (
+    _req,
+    _res,
+    next,
+  ) => next(new AppError('RATE_LIMITED', 'Too many requests. Please wait a little and try again.'));
+  /** Counted per customer account (staff are never limited), so one person can't hog a shared IP's allowance. */
+  const perCustomer = (limits: RateLimit) =>
+    rateLimit({
+      ...limits,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      keyGenerator: (req) => `user:${req.auth!.userId}`,
+      skip: (req) => req.auth?.role !== 'USER',
+      handler: rateLimited,
+    });
+
   app.use(requestId);
   app.use(pinoHttp({ logger, genReqId: (_req, res) => String(res.getHeader('x-request-id')) }));
   app.use(helmet());
@@ -102,6 +135,20 @@ export function createApp({
   app.use('/api', sameOriginWrites(corsOrigins));
 
   app.use(healthRouter);
+  // Abuse limits on customer actions. requireAuth runs first so the limit is per account;
+  // the routers below reuse the verified session.
+  const signedIn = requireAuth(tokenService);
+  app.post(
+    [
+      '/api/events/:id/book',
+      '/api/bookings/:id/cancel',
+      '/api/support/requests/:id/messages',
+      '/api/support/requests/:id/feedback',
+    ],
+    signedIn,
+    perCustomer(actionRateLimit),
+  );
+  app.post('/api/support/requests', signedIn, perCustomer(supportRequestRateLimit));
   // Only the credential endpoints are limited; /me is called on every page load.
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   app.use('/api/auth', authRouter(authService, tokenService, sessionCookie));
