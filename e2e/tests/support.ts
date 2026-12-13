@@ -114,3 +114,17 @@ export async function logIn(page: Page, email: string, password: string) {
 }
 
 export const logInAsAdmin = (page: Page) => logIn(page, E2E.admin.email, E2E.admin.password);
+
+/** A SUPPORT staff account, created by the admin through the API. */
+export async function createSupportAgent(name = 'Sam Support'): Promise<TestUser> {
+  const ctx = await api();
+  const email = `support-${unique().toLowerCase()}@example.test`;
+  const password = 'e2e-support-pass-123';
+  const res = await ctx.post('/api/admin/staff', {
+    headers: { authorization: `Bearer ${await adminToken()}` },
+    data: { name, email, password },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const login = await ctx.post('/api/auth/login', { data: { email, password } });
+  return { name, email, password, token: (await login.json()).token };
+}

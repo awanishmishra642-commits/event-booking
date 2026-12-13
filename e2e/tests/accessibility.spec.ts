@@ -68,5 +68,29 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByText('Name is required')).toBeVisible();
       await expectNoViolations(page, 'event form with errors');
     });
+
+    test('support page and inbox', async ({ page }) => {
+      const event = await createEvent();
+      const user = await createUser('Help Seeker');
+      await logIn(page, user.email, user.password);
+      await page.goto(`/support?event=${event.id}`);
+      await expect(page.getByLabel('Event')).toHaveValue(event.id);
+      await page.getByRole('button', { name: 'Send request' }).click();
+      await expect(page.getByText('Tell us what you need')).toBeVisible();
+      await expectNoViolations(page, 'support form with errors');
+
+      await page.getByLabel('Message').fill('Twelve of us, please');
+      await page.getByLabel('Tickets').fill('12');
+      await page.getByRole('button', { name: 'Send request' }).click();
+      await expect(page.getByRole('list', { name: 'Your requests' })).toBeVisible();
+      await expectNoViolations(page, 'support requests');
+
+      await page.getByRole('button', { name: /account menu/i }).click();
+      await page.getByRole('menuitem', { name: /log out/i }).click();
+      await logInAsAdmin(page);
+      await page.goto('/support/inbox');
+      await expect(page.getByRole('list', { name: 'Open requests' })).toBeVisible();
+      await expectNoViolations(page, 'support inbox');
+    });
   });
 }

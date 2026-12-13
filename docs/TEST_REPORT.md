@@ -1,23 +1,23 @@
 # Test report
 
-Generated 2026-12-13 03:18 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
+Generated 2026-12-13 11:03 UTC by `npm run test:report` (Node v26.15.0, win32). Regenerate it any time; every number below comes from the test runners' own JSON output.
 
-**✅ 474 of 474 tests passed.** Nothing is skipped.
+**✅ 485 of 485 tests passed.** Nothing is skipped.
 
 ## Summary
 
 | Suite | What it runs against | Files | Tests | Passed | Failed | Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | ✅ API | services with in-memory fakes; repositories and HTTP routes on real PostgreSQL | 30 | 391 | 391 | 0 | 13 s |
-| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 8 | 66 | 66 | 0 | 13 s |
-| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 5 | 17 | 17 | 0 | 54 s |
+| ✅ Web | React components in jsdom, API mocked at the network layer (MSW) | 9 | 74 | 74 | 0 | 13 s |
+| ✅ End-to-end | real browser → production web build → real API → real PostgreSQL | 6 | 20 | 20 | 0 | 56 s |
 
 ## Coverage
 
 | App | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
 | API | 96.5% | 95.9% | 90.2% | 98.7% |
-| Web | 94.5% | 92.7% | 85.6% | 92.2% |
+| Web | 94.8% | 93.0% | 85.9% | 92.2% |
 
 HTML coverage reports: `apps/api/coverage/index.html` and `apps/web/coverage/index.html`. Playwright report: `npm run report -w e2e`.
 
@@ -104,9 +104,11 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 | accessibility, light theme › login and register pages | desktop | ✅ passed |
 | accessibility, light theme › events, booking dialog and My bookings | desktop | ✅ passed |
 | accessibility, light theme › admin screens | desktop | ✅ passed |
+| accessibility, light theme › support page and inbox | desktop | ✅ passed |
 | accessibility, dark theme › login and register pages | desktop | ✅ passed |
 | accessibility, dark theme › events, booking dialog and My bookings | desktop | ✅ passed |
 | accessibility, dark theme › admin screens | desktop | ✅ passed |
+| accessibility, dark theme › support page and inbox | desktop | ✅ passed |
 | admin manages events › creates an event in the form, and customers can find and book it | desktop | ✅ passed |
 | admin manages events › rejects a duplicate event code on the code field | desktop | ✅ passed |
 | admin manages events › edits, adds seats and deletes; deleting cancels customers’ bookings | desktop | ✅ passed |
@@ -117,6 +119,7 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 | booking tickets › book, see it in My bookings, cancel, and the seats come back | desktop | ✅ passed |
 | booking tickets › explains when someone else takes the seats first, without overbooking | desktop | ✅ passed |
 | booking tickets › two people grabbing the last seat at the same moment: exactly one gets it | desktop | ✅ passed |
+| support requests › a customer over the ticket limit asks for a group booking, and support replies | desktop | ✅ passed |
 | on a phone: bottom tab bar, and booking works in the bottom sheet | mobile | ✅ passed |
 
 ## Every test
@@ -233,6 +236,78 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ serving the web app (single-service deploy) does not serve the SPA for non-GET requests
 - ✅ without a web build configured responds 404 at / (API-only, as in development)
 
+**`apps/api/test/auth/auth.middleware.test.ts`**
+
+- ✅ requireAuth responds 401 when there is no Authorization header
+- ✅ requireAuth responds 401 for a malformed header (Basic dXNlcjpwYXNz)
+- ✅ requireAuth responds 401 for a malformed header (Bearer)
+- ✅ requireAuth responds 401 for a malformed header (Bearer )
+- ✅ requireAuth responds 401 for a malformed header (token:u1:USER)
+- ✅ requireAuth responds 401 when the token is invalid
+- ✅ requireAuth exposes the verified user on req.auth for a valid token
+- ✅ requireAuth accepts the scheme in any case (RFC 7235)
+- ✅ requireRole responds 403 FORBIDDEN for a USER on an admin route
+- ✅ requireRole lets an ADMIN through
+- ✅ requireRole accepts any of several roles (staff routes: ADMIN or SUPPORT)
+- ✅ requireRole keeps SUPPORT out of admin-only routes
+- ✅ requireRole fails closed (401) if a route forgot requireAuth
+
+**`apps/api/test/auth/auth.routes.test.ts`**
+
+- ✅ Auth routes POST /api/auth/register responds 201 with the public user and a token
+- ✅ Auth routes POST /api/auth/register ignores a role sent by the client (no self-promotion to admin)
+- ✅ Auth routes POST /api/auth/register responds 409 EMAIL_TAKEN for a duplicate email
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for missing name, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for blank name, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for invalid email, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password under 8 chars, naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password over 72 chars (bcrypt limit), naming the field
+- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for name of the wrong type, naming the field
+- ✅ Auth routes POST /api/auth/login responds 200 with the public user and a token
+- ✅ Auth routes POST /api/auth/login accepts rememberMe and issues a long-lived token
+- ✅ Auth routes POST /api/auth/login rejects a rememberMe that is not true or false
+- ✅ Auth routes POST /api/auth/login responds 401 with a generic message for a wrong password
+- ✅ Auth routes POST /api/auth/login responds 400 when credentials are missing
+- ✅ Auth routes CORS allows the configured frontend origin
+- ✅ Auth routes CORS does not allow other origins
+- ✅ GET /api/auth/me returns the current user profile for a valid token
+- ✅ GET /api/auth/me responds 401 without a token
+- ✅ GET /api/auth/me responds 401 when the token belongs to a user that no longer exists
+- ✅ auth rate limiting responds 429 RATE_LIMITED once an IP exceeds the auth limit
+- ✅ auth rate limiting does not rate limit the health check
+
+**`apps/api/test/auth/auth.service.test.ts`**
+
+- ✅ AuthService register creates a USER and returns a token plus the public profile
+- ✅ AuthService register stores a hash, never the plain password
+- ✅ AuthService register never exposes the password hash in the result
+- ✅ AuthService register normalises the email (trim + lower-case) so logins are case-insensitive
+- ✅ AuthService register trims the name
+- ✅ AuthService register rejects a duplicate email, whatever its case, with EMAIL_TAKEN
+- ✅ AuthService login returns a token and the public profile for valid credentials
+- ✅ AuthService login issues a long-lived token when the user asks to be remembered
+- ✅ AuthService login accepts the email in any case
+- ✅ AuthService login rejects a wrong password with a generic UNAUTHENTICATED error
+- ✅ AuthService login rejects an unknown email with the very same error (no user enumeration)
+- ✅ AuthService login still checks a password for unknown emails, so response time does not leak existence
+
+**`apps/api/test/auth/bcrypt-password-hasher.test.ts`**
+
+- ✅ BcryptPasswordHasher never returns the plain password
+- ✅ BcryptPasswordHasher salts every hash, so equal passwords give different hashes
+- ✅ BcryptPasswordHasher verifies the correct password and rejects a wrong one
+
+**`apps/api/test/auth/jwt-token-service.test.ts`**
+
+- ✅ JwtTokenService round-trips the user id and role
+- ✅ JwtTokenService accepts a token just before it expires
+- ✅ JwtTokenService issues long-lived tokens when the user chooses "remember me"
+- ✅ JwtTokenService rejects an expired token
+- ✅ JwtTokenService rejects a token signed with a different secret
+- ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
+- ✅ JwtTokenService rejects garbage
+- ✅ JwtTokenService rejects a validly signed token with an unknown role
+
 **`apps/api/test/bookings/booking.routes.test.ts`**
 
 - ✅ Booking routes authentication post /api/events/00000000-0000-0000-0000-000000000000/book responds 401 without a token
@@ -342,78 +417,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ InMemoryBookingRepository (BookingRepository contract) cancel (BR-5) reports unknown bookings
 - ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events deleting an event cancels its confirmed bookings only
 - ✅ InMemoryBookingRepository (BookingRepository contract) interaction with events addSeats increases stock for live events only
-
-**`apps/api/test/auth/auth.middleware.test.ts`**
-
-- ✅ requireAuth responds 401 when there is no Authorization header
-- ✅ requireAuth responds 401 for a malformed header (Basic dXNlcjpwYXNz)
-- ✅ requireAuth responds 401 for a malformed header (Bearer)
-- ✅ requireAuth responds 401 for a malformed header (Bearer )
-- ✅ requireAuth responds 401 for a malformed header (token:u1:USER)
-- ✅ requireAuth responds 401 when the token is invalid
-- ✅ requireAuth exposes the verified user on req.auth for a valid token
-- ✅ requireAuth accepts the scheme in any case (RFC 7235)
-- ✅ requireRole responds 403 FORBIDDEN for a USER on an admin route
-- ✅ requireRole lets an ADMIN through
-- ✅ requireRole accepts any of several roles (staff routes: ADMIN or SUPPORT)
-- ✅ requireRole keeps SUPPORT out of admin-only routes
-- ✅ requireRole fails closed (401) if a route forgot requireAuth
-
-**`apps/api/test/auth/auth.routes.test.ts`**
-
-- ✅ Auth routes POST /api/auth/register responds 201 with the public user and a token
-- ✅ Auth routes POST /api/auth/register ignores a role sent by the client (no self-promotion to admin)
-- ✅ Auth routes POST /api/auth/register responds 409 EMAIL_TAKEN for a duplicate email
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for missing name, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for blank name, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for invalid email, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password under 8 chars, naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for password over 72 chars (bcrypt limit), naming the field
-- ✅ Auth routes POST /api/auth/register responds 400 VALIDATION_ERROR for name of the wrong type, naming the field
-- ✅ Auth routes POST /api/auth/login responds 200 with the public user and a token
-- ✅ Auth routes POST /api/auth/login accepts rememberMe and issues a long-lived token
-- ✅ Auth routes POST /api/auth/login rejects a rememberMe that is not true or false
-- ✅ Auth routes POST /api/auth/login responds 401 with a generic message for a wrong password
-- ✅ Auth routes POST /api/auth/login responds 400 when credentials are missing
-- ✅ Auth routes CORS allows the configured frontend origin
-- ✅ Auth routes CORS does not allow other origins
-- ✅ GET /api/auth/me returns the current user profile for a valid token
-- ✅ GET /api/auth/me responds 401 without a token
-- ✅ GET /api/auth/me responds 401 when the token belongs to a user that no longer exists
-- ✅ auth rate limiting responds 429 RATE_LIMITED once an IP exceeds the auth limit
-- ✅ auth rate limiting does not rate limit the health check
-
-**`apps/api/test/auth/auth.service.test.ts`**
-
-- ✅ AuthService register creates a USER and returns a token plus the public profile
-- ✅ AuthService register stores a hash, never the plain password
-- ✅ AuthService register never exposes the password hash in the result
-- ✅ AuthService register normalises the email (trim + lower-case) so logins are case-insensitive
-- ✅ AuthService register trims the name
-- ✅ AuthService register rejects a duplicate email, whatever its case, with EMAIL_TAKEN
-- ✅ AuthService login returns a token and the public profile for valid credentials
-- ✅ AuthService login issues a long-lived token when the user asks to be remembered
-- ✅ AuthService login accepts the email in any case
-- ✅ AuthService login rejects a wrong password with a generic UNAUTHENTICATED error
-- ✅ AuthService login rejects an unknown email with the very same error (no user enumeration)
-- ✅ AuthService login still checks a password for unknown emails, so response time does not leak existence
-
-**`apps/api/test/auth/bcrypt-password-hasher.test.ts`**
-
-- ✅ BcryptPasswordHasher never returns the plain password
-- ✅ BcryptPasswordHasher salts every hash, so equal passwords give different hashes
-- ✅ BcryptPasswordHasher verifies the correct password and rejects a wrong one
-
-**`apps/api/test/auth/jwt-token-service.test.ts`**
-
-- ✅ JwtTokenService round-trips the user id and role
-- ✅ JwtTokenService accepts a token just before it expires
-- ✅ JwtTokenService issues long-lived tokens when the user chooses "remember me"
-- ✅ JwtTokenService rejects an expired token
-- ✅ JwtTokenService rejects a token signed with a different secret
-- ✅ JwtTokenService rejects a tampered token (role escalated in the payload)
-- ✅ JwtTokenService rejects garbage
-- ✅ JwtTokenService rejects a validly signed token with an unknown role
 
 **`apps/api/test/events/event.routes.test.ts`**
 
@@ -574,20 +577,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ money toMinor rejects -1 (not a non-negative amount with at most 2 decimals)
 - ✅ money hasAtMostTwoDecimals tells valid prices from invalid ones
 
-**`apps/api/test/users/ensure-admin.test.ts`**
-
-- ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
-- ✅ ensureAdmin is idempotent: running it twice keeps one admin
-- ✅ ensureAdmin refuses to silently promote an existing USER with that email
-- ✅ ensureAdmin rejects a weak admin password
-
-**`apps/api/test/users/staff.routes.test.ts`**
-
-- ✅ /api/admin/staff (admins manage support staff) lets an admin create a support account that can then log in
-- ✅ /api/admin/staff (admins manage support staff) is admin-only
-- ✅ /api/admin/staff (admins manage support staff) validates like registration and rejects a taken email
-- ✅ /api/admin/staff (admins manage support staff) lists admins and support staff, not customers
-
 **`apps/api/test/support/in-memory-support.repository.test.ts`**
 
 - ✅ InMemorySupportRequestRepository (SupportRequestRepository contract) stores a request and lists it for its author, newest first, with the event
@@ -605,6 +594,20 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ /api/support/requests gives staff an inbox with who asked, and keeps customers out of it
 - ✅ /api/support/requests lets staff reply and resolve a request; the customer sees the reply
 - ✅ /api/support/requests needs a login
+
+**`apps/api/test/users/ensure-admin.test.ts`**
+
+- ✅ ensureAdmin creates an ADMIN with a normalised email and hashed password
+- ✅ ensureAdmin is idempotent: running it twice keeps one admin
+- ✅ ensureAdmin refuses to silently promote an existing USER with that email
+- ✅ ensureAdmin rejects a weak admin password
+
+**`apps/api/test/users/staff.routes.test.ts`**
+
+- ✅ /api/admin/staff (admins manage support staff) lets an admin create a support account that can then log in
+- ✅ /api/admin/staff (admins manage support staff) is admin-only
+- ✅ /api/admin/staff (admins manage support staff) validates like registration and rejects a taken email
+- ✅ /api/admin/staff (admins manage support staff) lists admins and support staff, not customers
 
 ### Web
 
@@ -645,6 +648,47 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ My bookings shows why a cancellation failed and refreshes the list
 - ✅ My bookings invites the user to browse events when they have no bookings
 
+**`apps/web/src/features/admin/admin.test.tsx`**
+
+- ✅ admin: manage events lists events in a table
+- ✅ admin: manage events creates an event
+- ✅ admin: manage events validates the form with the API rules before sending
+- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
+- ✅ admin: manage events edits an event, sending only what changed
+- ✅ admin: manage events shows and edits the start time in the venue's own time zone
+- ✅ admin: manage events adds seats to an event
+- ✅ admin: manage events rejects adding zero or fractional seats
+- ✅ admin: manage events deletes an event after confirmation
+
+**`apps/web/src/features/support/support.test.tsx`**
+
+- ✅ Contact support (customers) sends a group booking request and lists it under my requests
+- ✅ Contact support (customers) checks the form before sending: more than 10 tickets and a message
+- ✅ Contact support (customers) sends a general question without an event, and shows server errors
+- ✅ Contact support (customers) shows support's reply on a resolved request
+- ✅ Contact support (customers) keeps customers out of the staff inbox
+- ✅ Support inbox (staff) lets support staff reply to and resolve an open request
+- ✅ Support inbox (staff) shows resolved requests on their own tab, and admins can use the inbox too
+- ✅ Booking more than the limit offers a group booking request when the 10-ticket limit is hit
+
+**`apps/web/src/features/auth/auth.test.tsx`**
+
+- ✅ authentication route protection sends logged-out visitors to the login page
+- ✅ authentication route protection restores a saved session on reload and shows who is logged in
+- ✅ authentication route protection drops a saved session the server no longer accepts
+- ✅ authentication route protection keeps regular users out of admin pages
+- ✅ authentication route protection lets admins in and shows them the Admin link
+- ✅ authentication route protection sends logged-in users away from the login page
+- ✅ authentication login logs in and returns to the page the user originally asked for
+- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
+- ✅ authentication login keeps a normal login for this browser session only
+- ✅ authentication login shows the server message for wrong credentials
+- ✅ authentication login validates in the browser before calling the API
+- ✅ authentication register creates the account, logs in and lands on the events page
+- ✅ authentication register shows a taken email next to the email field
+- ✅ authentication register enforces the password length rules from the API
+- ✅ authentication logs out from the account menu
+
 **`apps/web/src/features/events/currency.test.tsx`**
 
 - ✅ local currency and time, from the visitor location shows the rupee price with an approximate local price for visitors abroad
@@ -668,36 +712,6 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ events dashboard pages through results
 - ✅ events dashboard starts again from page 1 when a filter changes
 
-**`apps/web/src/features/auth/auth.test.tsx`**
-
-- ✅ authentication route protection sends logged-out visitors to the login page
-- ✅ authentication route protection restores a saved session on reload and shows who is logged in
-- ✅ authentication route protection drops a saved session the server no longer accepts
-- ✅ authentication route protection keeps regular users out of admin pages
-- ✅ authentication route protection lets admins in and shows them the Admin link
-- ✅ authentication route protection sends logged-in users away from the login page
-- ✅ authentication login logs in and returns to the page the user originally asked for
-- ✅ authentication login remembers the login across browser restarts only when "Remember me" is ticked
-- ✅ authentication login keeps a normal login for this browser session only
-- ✅ authentication login shows the server message for wrong credentials
-- ✅ authentication login validates in the browser before calling the API
-- ✅ authentication register creates the account, logs in and lands on the events page
-- ✅ authentication register shows a taken email next to the email field
-- ✅ authentication register enforces the password length rules from the API
-- ✅ authentication logs out from the account menu
-
-**`apps/web/src/features/admin/admin.test.tsx`**
-
-- ✅ admin: manage events lists events in a table
-- ✅ admin: manage events creates an event
-- ✅ admin: manage events validates the form with the API rules before sending
-- ✅ admin: manage events shows a taken code and server-side field errors next to their fields
-- ✅ admin: manage events edits an event, sending only what changed
-- ✅ admin: manage events shows and edits the start time in the venue's own time zone
-- ✅ admin: manage events adds seats to an event
-- ✅ admin: manage events rejects adding zero or fractional seats
-- ✅ admin: manage events deletes an event after confirmation
-
 ### End-to-end
 
 **`e2e/tests/accessibility.spec.ts`**
@@ -705,9 +719,11 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ accessibility, light theme › login and register pages (desktop)
 - ✅ accessibility, light theme › events, booking dialog and My bookings (desktop)
 - ✅ accessibility, light theme › admin screens (desktop)
+- ✅ accessibility, light theme › support page and inbox (desktop)
 - ✅ accessibility, dark theme › login and register pages (desktop)
 - ✅ accessibility, dark theme › events, booking dialog and My bookings (desktop)
 - ✅ accessibility, dark theme › admin screens (desktop)
+- ✅ accessibility, dark theme › support page and inbox (desktop)
 
 **`e2e/tests/admin.spec.ts`**
 
@@ -727,6 +743,10 @@ Each rule from the brief and the tests that check it: tests tagged `(BR-n)` in t
 - ✅ booking tickets › book, see it in My bookings, cancel, and the seats come back (desktop)
 - ✅ booking tickets › explains when someone else takes the seats first, without overbooking (desktop)
 - ✅ booking tickets › two people grabbing the last seat at the same moment: exactly one gets it (desktop)
+
+**`e2e/tests/support-requests.spec.ts`**
+
+- ✅ support requests › a customer over the ticket limit asks for a group booking, and support replies (desktop)
 
 **`e2e/tests/mobile.spec.ts`**
 

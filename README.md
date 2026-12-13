@@ -6,7 +6,7 @@ A full-stack ticket booking system built test-first for the Incubyte TDD kata. U
 
 **Stack:** Node.js + TypeScript, Express 5, PostgreSQL + Prisma, JWT auth · React 19 + Vite + Tailwind CSS · Vitest, Testing Library, MSW, Supertest, Playwright, axe-core.
 
-**Quality at a glance:** 474 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
+**Quality at a glance:** 485 tests, all passing, nothing skipped · 96% line coverage on the API, 94% on the web app · every screen passes automated WCAG 2.1 AA checks in light and dark mode · the full history is Red → Green → Refactor commits. See the [test report](docs/TEST_REPORT.md).
 
 ![Events dashboard](docs/screenshots/events.png)
 
@@ -149,22 +149,27 @@ docs/                  test report, screenshots
 
 Every endpoint except register, login and health needs `Authorization: Bearer <token>`.
 
-| Method   | Path                        | Who    | Notes                                                                              |
-| -------- | --------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `POST`   | `/api/auth/register`        | anyone | `{name, email, password}` → `201 {user, token}`. Always creates a `USER`           |
-| `POST`   | `/api/auth/login`           | anyone | `{email, password}` → `{user, token}`. Rate-limited                                |
-| `GET`    | `/api/auth/me`              | user   | The current user                                                                   |
-| `GET`    | `/api/events`               | user   | Upcoming events, soonest first, paginated                                          |
-| `GET`    | `/api/events/search`        | user   | `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, `pageSize` |
-| `GET`    | `/api/events/:id`           | user   | One event                                                                          |
-| `POST`   | `/api/events`               | admin  | Create (code, name, venue, category, startsAt, price, seatsAvailable)              |
-| `PUT`    | `/api/events/:id`           | admin  | Partial update                                                                     |
-| `DELETE` | `/api/events/:id`           | admin  | Soft delete; its confirmed bookings are cancelled                                  |
-| `POST`   | `/api/events/:id/add-seats` | admin  | `{seats}` (a whole number ≥ 1)                                                     |
-| `POST`   | `/api/events/:id/book`      | user   | `{tickets}`. Optional `Idempotency-Key` header for safe retries                    |
-| `GET`    | `/api/bookings/me`          | user   | The user's bookings with event details and `canCancel`                             |
-| `POST`   | `/api/bookings/:id/cancel`  | owner  | Cancel a booking and release its seats                                             |
-| `GET`    | `/health`                   | anyone | Liveness check                                                                     |
+| Method   | Path                         | Who    | Notes                                                                                |
+| -------- | ---------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `POST`   | `/api/auth/register`         | anyone | `{name, email, password}` → `201 {user, token}`. Always creates a `USER`             |
+| `POST`   | `/api/auth/login`            | anyone | `{email, password}` → `{user, token}`. Rate-limited                                  |
+| `GET`    | `/api/auth/me`               | user   | The current user                                                                     |
+| `GET`    | `/api/events`                | user   | Upcoming events, soonest first, paginated                                            |
+| `GET`    | `/api/events/search`         | user   | `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, `pageSize`   |
+| `GET`    | `/api/events/:id`            | user   | One event                                                                            |
+| `POST`   | `/api/events`                | admin  | Create (code, name, venue, category, startsAt, price, seatsAvailable)                |
+| `PUT`    | `/api/events/:id`            | admin  | Partial update                                                                       |
+| `DELETE` | `/api/events/:id`            | admin  | Soft delete; its confirmed bookings are cancelled                                    |
+| `POST`   | `/api/events/:id/add-seats`  | admin  | `{seats}` (a whole number ≥ 1)                                                       |
+| `POST`   | `/api/events/:id/book`       | user   | `{tickets}`. Optional `Idempotency-Key` header for safe retries                      |
+| `GET`    | `/api/bookings/me`           | user   | The user's bookings with event details and `canCancel`                               |
+| `POST`   | `/api/bookings/:id/cancel`   | owner  | Cancel a booking and release its seats                                               |
+| `POST`   | `/api/support/requests`      | user   | `{kind: BULK_BOOKING, eventId, tickets > 10, message}` or `{kind: GENERAL, message}` |
+| `GET`    | `/api/support/requests/mine` | user   | The user's support requests, newest first, with support's reply                      |
+| `GET`    | `/api/support/requests`      | staff  | Support inbox (`SUPPORT` or `ADMIN`), oldest first; `?status=OPEN\|RESOLVED`         |
+| `PATCH`  | `/api/support/requests/:id`  | staff  | `{status?, response?}`: reply to and resolve a request                               |
+| `POST`   | `/api/admin/staff`           | admin  | Create a `SUPPORT` account; `GET` lists admins and support staff                     |
+| `GET`    | `/health`                    | anyone | Liveness check                                                                       |
 
 **Errors** always have the same shape, and each `code` maps to exactly one HTTP status:
 
@@ -179,7 +184,7 @@ Every endpoint except register, login and health needs `Authorization: Bearer <t
 }
 ```
 
-`VALIDATION_ERROR` 400 (with `details.fields[]`) · `UNAUTHENTICATED` 401 · `FORBIDDEN` 403 · `NOT_FOUND` 404 · `EMAIL_TAKEN`, `EVENT_CODE_TAKEN`, `INSUFFICIENT_SEATS`, `EVENT_ALREADY_STARTED`, `BOOKING_ALREADY_CANCELLED` 409 · `IDEMPOTENCY_KEY_REUSED` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500. Every response carries an `X-Request-Id` that also appears in the logs.
+`VALIDATION_ERROR` 400 (with `details.fields[]`) · `UNAUTHENTICATED` 401 · `FORBIDDEN` 403 · `NOT_FOUND` 404 · `EMAIL_TAKEN`, `EVENT_CODE_TAKEN`, `INSUFFICIENT_SEATS`, `TICKET_LIMIT_REACHED`, `EVENT_ALREADY_STARTED`, `BOOKING_ALREADY_CANCELLED` 409 · `IDEMPOTENCY_KEY_REUSED` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500. Every response carries an `X-Request-Id` that also appears in the logs.
 
 ---
 
