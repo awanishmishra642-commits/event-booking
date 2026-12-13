@@ -75,9 +75,10 @@ export const useSupportFeedback = () =>
       }),
   );
 
-/** Staff book a group request's tickets on the account it names. */
+/** Staff book a group request: the tickets and account agreed with the customer. */
 export const useBookSupportRequest = () =>
   useSupportMutation(
-    (id: string) => api.post<SupportRequest>(`/api/support/requests/${id}/book`),
+    ({ id, tickets, email }: { id: string; tickets: number; email: string }) =>
+      api.post<SupportRequest>(`/api/support/requests/${id}/book`, { tickets, email }),
     true,
   );

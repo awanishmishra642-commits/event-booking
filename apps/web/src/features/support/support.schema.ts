@@ -18,7 +18,8 @@ export type SupportRequestInput =
       kind: 'BULK_BOOKING';
       eventId: string;
       tickets: number;
-      contactEmail: string;
+      /** Left out to book on the customer's own account. */
+      contactEmail?: string;
       message: string;
     }
   | { kind: 'GENERAL'; message: string };
@@ -81,8 +82,8 @@ export const supportFormSchema = z.discriminatedUnion('kind', [
     contactEmail: z
       .string()
       .trim()
-      .min(1, 'Enter the email of the account to book on')
-      .pipe(z.email('Enter a valid email address')),
+      .refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email address')
+      .transform((v) => v || undefined),
     message,
   }),
   z.object({ kind: z.literal('GENERAL'), message }),

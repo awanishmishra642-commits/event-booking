@@ -1,10 +1,11 @@
 import { CircleCheck, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
+import { TextField } from '../../components/ui/TextField';
 import { useToast } from '../../components/ui/Toaster';
 import type { SupportRequest, SupportRequestStatus } from '../../lib/types';
 import { Conversation, MessageBox, RequestHeader } from './RequestSummary';
@@ -15,10 +16,76 @@ import {
   useSupportInbox,
 } from './useSupport';
 
+/**
+ * Books a group request: prefilled with the tickets asked for and the account named
+ * (else the requester's own), so support can book what was agreed in the chat.
+ */
+function BookPanel({ request }: { request: SupportRequest }) {
+  const book = useBookSupportRequest();
+  const toast = useToast();
+  const [tickets, setTickets] = useState(String(request.tickets ?? ''));
+  const [email, setEmail] = useState(request.contactEmail ?? request.user.email);
+  const [ticketsError, setTicketsError] = useState<string>();
+  const [error, setError] = useState<string>();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const count = Number(tickets);
+    if (tickets.trim() === '' || !Number.isInteger(count) || count < 1) {
+      return setTicketsError('Book at least 1 ticket');
+    }
+    setTicketsError(undefined);
+    setError(undefined);
+    book.mutate(
+      { id: request.id, tickets: count, email: email.trim() },
+      {
+        onSuccess: () => toast(`Booked ${count} tickets. They're in that account's My bookings.`),
+        onError: (err) => setError(err.message),
+      },
+    );
+  };
+
+  return (
+    <form
+      aria-label="Book tickets"
+      onSubmit={submit}
+      noValidate
+      className="space-y-3 rounded-xl border border-line bg-surface-2/60 p-3.5"
+    >
+      <p className="text-sm font-semibold">
+        Book {request.event?.name ?? 'this event'} for the customer
+      </p>
+      {error && <Alert>{error}</Alert>}
+      <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
+        <TextField
+          label="Tickets to book"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={tickets}
+          onChange={(e) => setTickets(e.target.value)}
+          error={ticketsError}
+        />
+        <TextField
+          label="Book on account"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </div>
+      <p className="text-xs text-muted">
+        No per-person limit applies. The booking shows in that account&apos;s My bookings.
+      </p>
+      <Button type="submit" loading={book.isPending} className="py-2">
+        Book tickets
+      </Button>
+    </form>
+  );
+}
+
 function InboxRequest({ request }: { request: SupportRequest }) {
   const sendMessage = useSendSupportMessage();
   const resolve = useResolveSupportRequest();
-  const book = useBookSupportRequest();
   const toast = useToast();
   const [error, setError] = useState<string>();
   const canBook =
@@ -47,23 +114,9 @@ function InboxRequest({ request }: { request: SupportRequest }) {
           onSend={(body) => sendMessage.mutateAsync({ id: request.id, body })}
         />
       )}
-      {(canBook || request.status === 'OPEN') && (
+      {canBook && <BookPanel request={request} />}
+      {request.status === 'OPEN' && (
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-          {canBook && (
-            <Button
-              loading={book.isPending}
-              className="py-2"
-              onClick={() => {
-                setError(undefined);
-                book.mutate(request.id, {
-                  onSuccess: () => toast(`Booked. ${request.user.name} can see it in My bookings.`),
-                  onError: (e) => setError(e.message),
-                });
-              }}
-            >
-              Book {request.tickets} tickets on {request.contactEmail}
-            </Button>
-          )}
           {request.status === 'OPEN' && (
             <Button
               variant="secondary"

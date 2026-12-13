@@ -133,7 +133,8 @@ function SupportForm() {
             />
             {!errors.contactEmail && (
               <p id="contact-email-hint" className="mt-1.5 text-sm text-muted">
-                We book the tickets on this Stubly account, so they show in its My bookings.
+                We book the tickets on this Stubly account, so they show in its My bookings. Leave
+                it empty to use your own.
               </p>
             )}
           </div>
@@ -230,7 +231,7 @@ function MyRequest({ request }: { request: SupportRequest }) {
       {request.bookingId && (
         <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-success">
           <CircleCheck aria-hidden className="size-4" />
-          {`${request.tickets} tickets are booked on ${request.contactEmail}.`}{' '}
+          Support booked these tickets.{' '}
           <Link to="/bookings" className="underline">
             See My bookings
           </Link>
