@@ -21,6 +21,9 @@ describe('loadConfig', () => {
       authRateLimit: { windowMs: 15 * 60_000, limit: 20 },
       actionRateLimit: { windowMs: 10 * 60_000, limit: 30 },
       supportRequestRateLimit: { windowMs: 60 * 60_000, limit: 5 },
+      appUrl: 'http://localhost:5173',
+      mail: { from: 'Stubly <onboarding@resend.dev>' },
+      requireVerifiedEmail: false,
     });
   });
 
@@ -80,6 +83,23 @@ describe('loadConfig', () => {
 
   it('marks session cookies Secure in production (HTTPS only)', () => {
     expect(loadConfig({ ...validEnv, NODE_ENV: 'production' }).secureCookies).toBe(true);
+  });
+
+  it('turns on email (and requires verified addresses) when a Resend key is set', () => {
+    const config = loadConfig({
+      ...validEnv,
+      RESEND_API_KEY: 're_123',
+      MAIL_FROM: 'Stubly <tickets@stubly.example>',
+      APP_URL: 'https://stubly.example/',
+    });
+
+    expect(config.mail).toEqual({ apiKey: 're_123', from: 'Stubly <tickets@stubly.example>' });
+    expect(config.appUrl).toBe('https://stubly.example');
+    expect(config.requireVerifiedEmail).toBe(true);
+    expect(
+      loadConfig({ ...validEnv, RESEND_API_KEY: 're_123', REQUIRE_EMAIL_VERIFICATION: 'false' })
+        .requireVerifiedEmail,
+    ).toBe(false);
   });
 
   it('reads session lifetimes', () => {

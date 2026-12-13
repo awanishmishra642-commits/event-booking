@@ -22,6 +22,7 @@ describe('Auth routes', () => {
           name: 'Alice',
           email: 'alice@example.com',
           role: 'USER',
+          emailVerified: false,
           createdAt: expect.any(String),
         },
         token: expect.any(String),

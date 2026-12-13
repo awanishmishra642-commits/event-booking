@@ -21,6 +21,7 @@ describe('/api/admin/staff (admins manage support staff)', () => {
       name: 'Sam Support',
       email: 'sam@example.com',
       role: 'SUPPORT',
+      emailVerified: true,
       createdAt: expect.any(String),
     });
     const login = await request(ctx.app)

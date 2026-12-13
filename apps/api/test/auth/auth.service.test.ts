@@ -28,6 +28,7 @@ describe('AuthService', () => {
         name: 'Alice',
         email: 'alice@example.com',
         role: 'USER',
+        emailVerified: false,
         createdAt: expect.any(Date),
       });
       expect(result.token).toBe(`token:${result.user.id}:USER`);
